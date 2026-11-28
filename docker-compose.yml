@@ -69,5 +69,63 @@ services:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "${MAILPIT_UI_PORT:-8025}:8025"
 
+  # The dashboard API (services/api/dashboard). Not started by a bare `docker compose up` unless
+  # named explicitly (`docker compose up -d api`) or listed in your own habitual command — it is
+  # just as valid to keep running it on the host with `uv run uvicorn ...` instead; nothing else
+  # depends on this service existing.
+  #
+  # Caveat: "Scan a project > Local folder" (admin-only) scans a path on *this container's own
+  # filesystem*, not your Mac — a path that only exists on your host is invisible to it unless
+  # you bind-mount it in. Git-URL project scans are unaffected.
+  api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.dashboard
+    environment:
+      DBINSIGHT_RESULTS_DATABASE_URL: postgresql://${POSTGRES_USER:-dbinsight}:${POSTGRES_PASSWORD:-dbinsight}@postgres:5432/${POSTGRES_DB:-dbinsight}
+      # Built-in test apps' own databases (ecommerce/blog, same Postgres instance): the runtime
+      # and actual-schema layers connect to them directly, defaulting to localhost (host-run
+      # ablation harness) — override to the compose service name in this container.
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-dbinsight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dbinsight}
+      # The runtime layer sends a fresh burst of real requests at the live app during a scan
+      # (experiments/ablation/providers.py's RuntimeCapture) — service names, not localhost.
+      DBINSIGHT_ECOMMERCE_URL: http://ecommerce:3001
+      DBINSIGHT_BLOG_URL: http://blog:3002
+      # No Docker socket here to ask ecommerce/blog directly (collector_enabled_in_container);
+      # both are always started with DBINSIGHT_COLLECTOR_URL set, by this same compose file.
+      DBINSIGHT_COLLECTOR_ENABLED: "1"
+      DBINSIGHT_SMTP_HOST: mailpit
+      DBINSIGHT_SMTP_PORT: "1025"
+      # Set in a repo-root .env file (never committed); absent is fine — the explain layer and
+      # the AI-scan feature each report a clear 503 instead of failing silently.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DBINSIGHT_ADMIN_EMAILS: ${DBINSIGHT_ADMIN_EMAILS:-}
+    ports:
+      - "${DASHBOARD_API_PORT:-8710}:8710"
+    volumes:
+      # Cloned projects (git-URL scans) persist across restarts/rebuilds, the same way they
+      # already do on the host at services/experiments/realworld/work/projects.
+      - scanned_projects:/repo/services/experiments/realworld/work/projects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      ecommerce:
+        condition: service_started
+      blog:
+        condition: service_started
+      collector:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8710/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   pgdata:
+  scanned_projects:

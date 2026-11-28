@@ -47,11 +47,16 @@ CREATE TABLE IF NOT EXISTS explain.cache (
   rule_id        text NOT NULL,
   evidence_hash  text NOT NULL,
   version        text NOT NULL,
-  explanation    text NOT NULL,
-  recommendation text NOT NULL,
   created_at     timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (rule_id, evidence_hash)
 );
+-- The whole Explanation as JSON: one column to migrate, not one per field, the next time that
+-- contract's shape changes (it already has once: explanation/recommendation -> issue/root_cause/
+-- impact/recommendation). Old rows get a NULL payload rather than a backfill; get() below treats
+-- that the same as a miss, so they just recompute instead of ever being read as (invalid) text.
+ALTER TABLE explain.cache ADD COLUMN IF NOT EXISTS payload jsonb;
+ALTER TABLE explain.cache DROP COLUMN IF EXISTS explanation;
+ALTER TABLE explain.cache DROP COLUMN IF EXISTS recommendation;
 """
 
 
@@ -65,19 +70,19 @@ class PostgresCache:
 
     def get(self, rule_id: str, digest: str, version: str) -> Explanation | None:
         row = self.conn.execute(
-            "SELECT explanation, recommendation FROM explain.cache "
+            "SELECT payload FROM explain.cache "
             "WHERE rule_id = %s AND evidence_hash = %s AND version = %s",
             (rule_id, digest, version),
         ).fetchone()
-        return Explanation(**row) if row else None
+        if row is None or row["payload"] is None:
+            return None
+        return Explanation(**row["payload"])
 
     def put(self, rule_id: str, digest: str, version: str, explanation: Explanation) -> None:
         self.conn.execute(
-            """INSERT INTO explain.cache
-                 (rule_id, evidence_hash, version, explanation, recommendation)
-               VALUES (%s, %s, %s, %s, %s)
+            """INSERT INTO explain.cache (rule_id, evidence_hash, version, payload)
+               VALUES (%s, %s, %s, %s)
                ON CONFLICT (rule_id, evidence_hash) DO UPDATE SET version = EXCLUDED.version,
-                 explanation = EXCLUDED.explanation, recommendation = EXCLUDED.recommendation,
-                 created_at = clock_timestamp()""",
-            (rule_id, digest, version, explanation.explanation, explanation.recommendation),
+                 payload = EXCLUDED.payload, created_at = clock_timestamp()""",
+            (rule_id, digest, version, json.dumps(explanation.model_dump())),
         )

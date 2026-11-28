@@ -19,11 +19,14 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 
 from analyzers.finding import Finding
-from api.explain import AnthropicLLM, Explainer, ExplainError, PostgresCache
+from analyzers.llm.provider import BY_NAME as AI_SCAN_PROVIDERS
+from api.explain import AnthropicLLM, DeepSeekLLM, Explainer, ExplainError, PostgresCache
 from experiments.ablation.experiment import REPO_ROOT
 
 from . import fsbrowse
 from . import project as projects
+from .aicache import PostgresResultCache
+from .aiscan import run_ai_scan
 from .auth.mailer import mailer_from_env
 from .auth.routes import CurrentUser, admin_emails, auth_error_response
 from .auth.routes import router as auth_router
@@ -281,27 +284,34 @@ def finding(scan_id: str, finding_id: str, store: StoreDep, user: CurrentUser) -
 
 
 def _explainer(request: Request) -> Explainer:
+    """Picks whichever provider actually has a key configured — Anthropic first if both are
+    set, matching the AI-scan route's default. Never silently falls back to the other key
+    behind the one that was deliberately set; absent both, a clear 503 names what to set."""
     if not hasattr(request.app.state, "explainer"):
-        if not os.environ.get("ANTHROPIC_API_KEY"):
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            llm = AnthropicLLM()
+        elif os.environ.get("DEEPSEEK_API_KEY"):
+            llm = DeepSeekLLM()
+        else:
             raise HTTPException(
-                503, "the explanation layer is not configured (set ANTHROPIC_API_KEY)"
+                503,
+                "the explanation layer is not configured "
+                "(set ANTHROPIC_API_KEY or DEEPSEEK_API_KEY)",
             )
         request.app.state.explainer = Explainer(
-            AnthropicLLM(), PostgresCache(os.environ["DBINSIGHT_RESULTS_DATABASE_URL"])
+            llm, PostgresCache(os.environ["DBINSIGHT_RESULTS_DATABASE_URL"])
         )
     return request.app.state.explainer
 
 
-@app.get("/v1/scans/{scan_id}/findings/{finding_id}/explanation")
-def explanation(
-    scan_id: str, finding_id: str, request: Request, store: StoreDep, user: CurrentUser
-):
-    """Downstream text only: the finding is read, projected, and never modified."""
+def _load_finding_for_explanation(
+    store: ScanStore, scan_id: str, finding_id: str, user: dict[str, Any]
+) -> Finding:
     _scan_or_404(store, scan_id, user)
     row = store.finding(scan_id, finding_id)
     if row is None:
         raise HTTPException(404, "no such finding")
-    stored = Finding.model_validate(
+    return Finding.model_validate(
         {
             "schemaVersion": 1,
             "ruleId": row["rule_id"],
@@ -317,10 +327,80 @@ def explanation(
             "fingerprint": row["fingerprint"],
         }
     )
+
+
+@app.get("/v1/scans/{scan_id}/findings/{finding_id}/explanation/cached")
+def cached_explanation(
+    scan_id: str, finding_id: str, request: Request, store: StoreDep, user: CurrentUser
+):
+    """The already-saved explanation for this finding, or 404 — never calls the model.
+
+    The point: an explanation generated once (for this finding, or any other whose evidence is
+    identical) is saved and visible to every later viewer automatically, not re-gated behind
+    another click and another model call each time someone opens the finding.
+    """
+    stored = _load_finding_for_explanation(store, scan_id, finding_id, user)
+    found = _explainer(request).peek(stored)
+    if found is None:
+        raise HTTPException(404, "not yet explained")
+    return found.model_dump()
+
+
+@app.get("/v1/scans/{scan_id}/findings/{finding_id}/explanation")
+def explanation(
+    scan_id: str, finding_id: str, request: Request, store: StoreDep, user: CurrentUser
+):
+    """Downstream text only: the finding is read, projected, and never modified."""
+    stored = _load_finding_for_explanation(store, scan_id, finding_id, user)
     try:
         return _explainer(request).explain(stored).model_dump()
     except ExplainError as error:
         raise HTTPException(502, str(error)) from error
+
+
+class AiScanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    #: One of AI_SCAN_PROVIDERS' keys ("anthropic", "deepseek", ...); validated against that
+    #: dict rather than a fixed Literal, so a new Provider implementation only needs registering
+    #: there (analyzers/llm/provider.py) to become choosable here too.
+    provider: str = "anthropic"
+
+
+def _ai_cache(request: Request) -> PostgresResultCache:
+    """Lazily built once per process and kept on `app.state`, same pattern as `_explainer` — a
+    cache hit must survive across separate "Run AI scan" clicks, not just within one call."""
+    if not hasattr(request.app.state, "ai_cache"):
+        request.app.state.ai_cache = PostgresResultCache(
+            os.environ["DBINSIGHT_RESULTS_DATABASE_URL"]
+        )
+    return request.app.state.ai_cache
+
+
+@app.post("/v1/scans/{scan_id}/ai-scan", status_code=201)
+def ai_scan(
+    scan_id: str, body: AiScanRequest, store: StoreDep, user: CurrentUser, request: Request
+) -> dict[str, Any]:
+    """Approach D (services/analyzers/llm), run once, on demand, against this scan's own source.
+
+    Admin-only: distinct from `can_scan_local` (a filesystem-access risk) because this one has a
+    real API cost attached to every click, not a security boundary. Never runs automatically."""
+    if user["role"] != "admin":
+        raise HTTPException(403, "running an AI scan is limited to administrators")
+    if body.provider not in AI_SCAN_PROVIDERS:
+        raise HTTPException(
+            422, f"unknown provider {body.provider!r}; choose one of {sorted(AI_SCAN_PROVIDERS)}"
+        )
+    scan = _scan_or_404(store, scan_id, user)
+    if not _scan_lock.acquire(blocking=False):
+        raise HTTPException(409, "a scan is already running")
+    try:
+        return run_ai_scan(scan, store, body.provider, _ai_cache(request))
+    except RuntimeError as error:
+        raise HTTPException(503, str(error)) from error
+    except Exception as error:
+        raise HTTPException(502, f"AI scan failed: {type(error).__name__}: {error}") from error
+    finally:
+        _scan_lock.release()
 
 
 def _snapshot(store: ScanStore, scan_id: str, column: str, user: dict[str, Any]) -> Any:

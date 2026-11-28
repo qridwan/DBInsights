@@ -45,7 +45,9 @@ class Config:
     def from_env(cls, app: str, **overrides: Any) -> "Config":
         user = os.environ.get("POSTGRES_USER", "dbinsight")
         password = os.environ.get("POSTGRES_PASSWORD", "dbinsight")
-        pg = f"postgresql://{user}:{password}@localhost:{os.environ.get('POSTGRES_PORT', '5432')}"
+        host = os.environ.get("POSTGRES_HOST", "localhost")
+        port = os.environ.get("POSTGRES_PORT", "5432")
+        pg = f"postgresql://{user}:{password}@{host}:{port}"
         values = {
             "base_url": os.environ.get(
                 f"DBINSIGHT_{app.upper()}_URL", f"http://localhost:{DEFAULT_PORTS.get(app, 3000)}"
@@ -87,6 +89,18 @@ def plan(config: Config) -> list[PlannedRequest]:
 
 
 def collector_enabled_in_container(app: str) -> bool:
+    """The ablation experiment's ABBA rigor check: did the sibling container actually come up
+    with (or without) the collector, by asking it directly, not by trusting what was intended.
+
+    `DBINSIGHT_COLLECTOR_ENABLED` bypasses the `docker` CLI call entirely: the dashboard's own
+    container (services/Dockerfile.dashboard) has no Docker socket access to its sibling
+    containers, so it sets this instead — a documented assertion backed by its own compose
+    config (`DBINSIGHT_COLLECTOR_URL` is always set on ecommerce/blog there), not a guess. The
+    real ablation harness, run on the host where `docker` is available, never sets it.
+    """
+    override = os.environ.get("DBINSIGHT_COLLECTOR_ENABLED")
+    if override is not None:
+        return override not in ("", "0", "false")
     out = subprocess.run(
         ["docker", "compose", "exec", "-T", app, "printenv", "DBINSIGHT_COLLECTOR_URL"],
         cwd=REPO_ROOT,

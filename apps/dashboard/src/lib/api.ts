@@ -37,6 +37,25 @@ export interface Finding {
   layers: Layer[];
   suggested_fix: string | null;
   fingerprint: string;
+  // Absent/null: a packages/core rule (static). "llm": Approach D, added to the scan afterward
+  // via a deliberate, admin-triggered "Run AI scan" (see AiScan below) — never automatic.
+  detector: "llm" | null;
+}
+
+export interface AiScanSummary {
+  provider: string;
+  model: string;
+  ranAt: string;
+  windowsScanned: number;
+  findingsAdded: number;
+  cache: { hits: number | null; misses: number | null };
+  usage: {
+    calls: number;
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+  };
 }
 
 export interface ScanCounts {
@@ -71,6 +90,9 @@ export interface ScanSummary {
   kind: "app" | "project";
   source: ProjectSource | null;
   counts: ScanCounts;
+  // Present once an admin has run "Run AI scan" against this scan at least once; absent
+  // otherwise. Approach D's own audit trail, separate from `layers` (the deterministic layers).
+  ai_scan: AiScanSummary | null;
 }
 
 export interface ProjectSource {

@@ -24,7 +24,7 @@ export interface Evidence {
 }
 
 export interface Finding {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   ruleId: string;
   severity: Severity;
   confidence: Confidence;
@@ -40,6 +40,12 @@ export interface Finding {
   suggestedFix?: string;
   /** Stable across runs; dedupe key. Never derived from line numbers. */
   fingerprint: string;
+  /**
+   * Which detector produced this finding. Absent (schemaVersion 1) means "static": every
+   * packages/core rule. "llm" is Approach D (services/analyzers/llm) — never emitted here,
+   * since core stays a pure, deterministic, HTTP-free static analyzer.
+   */
+  detector?: "static" | "llm";
 }
 
 export interface AnalyzeInput {

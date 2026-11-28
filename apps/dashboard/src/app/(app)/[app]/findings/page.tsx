@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import Link from "next/link";
 import { FindingView } from "@/components/FindingView";
-import { ConfidenceMeter, LayerChip, NewBadge, RuleTag, SeverityBadge } from "@/components/ui/Badge";
+import { AiBadge, ConfidenceMeter, LayerChip, NewBadge, RuleTag, SeverityBadge } from "@/components/ui/Badge";
 import { EmptyState, ApiProblem, NoScan } from "@/components/ui/State";
 import { Icon } from "@/components/ui/icons";
 import { api, type Finding, type Level } from "@/lib/api";
@@ -114,6 +114,7 @@ export default async function Findings({ params, searchParams }: { params: Promi
                     <SeverityBadge level={f.severity} />
                     <ConfidenceMeter level={f.confidence} showLabel={false} />
                     {added.has(f.fingerprint) && <NewBadge />}
+                    {f.detector === "llm" && <AiBadge />}
                     <RuleTag rule={f.rule_id} />
                   </div>
                   <div className="mt-2 text-sm font-medium leading-snug text-ink">{f.title}</div>
@@ -130,7 +131,7 @@ export default async function Findings({ params, searchParams }: { params: Promi
             })}
           </ul>
           <div className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-1">
-            {selected && <FindingView finding={selected} scanId={scanId} ran={ctx.ran} isNew={added.has(selected.fingerprint)} compact />}
+            {selected && <FindingView key={selected.finding_id} finding={selected} scanId={scanId} ran={ctx.ran} isNew={added.has(selected.fingerprint)} compact />}
           </div>
         </div>
       )}

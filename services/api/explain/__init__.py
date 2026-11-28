@@ -7,10 +7,11 @@ confidence (see explainer.py).
 from .cache import MemoryCache, PostgresCache
 from .contract import Explanation
 from .explainer import Explainer, ExplainError
-from .llm import AnthropicLLM
+from .llm import AnthropicLLM, DeepSeekLLM
 
 __all__ = [
     "AnthropicLLM",
+    "DeepSeekLLM",
     "ExplainError",
     "Explainer",
     "Explanation",

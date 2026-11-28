@@ -174,6 +174,12 @@ def resolve(
         chosen = Path(schema_path)
         if chosen.is_absolute() or ".." in chosen.parts or not (root / chosen).is_file():
             raise ProjectError(f"schema path '{schema_path}' is not a file inside the project")
+        if chosen.suffix != ".prisma":
+            raise ProjectError(
+                f"schema path '{schema_path}' is not a schema.prisma file. DBInsight reads "
+                "Prisma's own schema language, not a raw SQL dump or another ORM's format; "
+                "point this at the project's schema.prisma, or leave it blank to auto-detect one"
+            )
         schema = chosen.as_posix()
     elif schemas:
         schema = schemas[0]["path"]

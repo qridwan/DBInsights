@@ -61,8 +61,9 @@ def credentials() -> tuple[str, str]:
 
 def postgres_url(database: str) -> str:
     user, password = credentials()
+    host = os.environ.get("POSTGRES_HOST", "localhost")
     port = os.environ.get("POSTGRES_PORT", "5432")
-    return f"postgresql://{user}:{password}@localhost:{port}/{database}"
+    return f"postgresql://{user}:{password}@{host}:{port}/{database}"
 
 
 def _run(*command: str, cwd: Path = REPO_ROOT) -> str:

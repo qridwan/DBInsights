@@ -53,6 +53,19 @@ export function NewBadge() {
   return <span className={`${pill} bg-brand-soft text-brand ring-brand/25`}>New</span>;
 }
 
+/** Marks a finding as Approach D's output: a model's judgment, not a deterministic rule match —
+ * added to the scan afterward via an explicit, admin-triggered "Run AI scan", never automatic. */
+export function AiBadge() {
+  return (
+    <span
+      className={`${pill} bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/25`}
+      title="Detected by an LLM (Discoverer/Verifier pipeline), not a static rule"
+    >
+      AI-detected
+    </span>
+  );
+}
+
 export function RuleTag({ rule }: { rule: string }) {
   return <code className="rounded bg-sunken px-1.5 py-0.5 font-mono text-[11px] text-muted">{rule}</code>;
 }

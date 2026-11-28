@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Card } from "@/components/ui/Card";
-import { ConfidenceMeter, NewBadge, RuleTag, SeverityBadge } from "@/components/ui/Badge";
+import { AiBadge, ConfidenceMeter, NewBadge, RuleTag, SeverityBadge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/icons";
 import { Markdown } from "@/components/ui/Markdown";
 import { EvidenceChain } from "@/components/EvidenceChain";
@@ -19,6 +19,7 @@ export function FindingView({ finding, scanId, ran, isNew, compact = false }: { 
           <SeverityBadge level={finding.severity} />
           <ConfidenceMeter level={finding.confidence} />
           <RuleTag rule={finding.rule_id} />
+          {finding.detector === "llm" && <AiBadge />}
           {isNew && <NewBadge />}
           <span className="ml-auto text-xs text-faint">{finding.finding_id}</span>
         </div>

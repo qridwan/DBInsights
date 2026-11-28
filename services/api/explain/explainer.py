@@ -4,7 +4,7 @@ Why this layer cannot change a finding's score
 ----------------------------------------------
 1. The finding is projected to a frozen `FindingView` at the door; the model-facing code only
    ever holds the view, which has no reference back to the finding.
-2. The only thing returned is `Explanation`, which has exactly two text fields and rejects any
+2. The only thing returned is `Explanation`, which has exactly four text fields and rejects any
    other key. There is nowhere for a severity or confidence to go.
 3. The method neither receives nor returns a mutable finding, and never writes to one.
 A test asserts a finding serialises byte-identically before and after explanation.
@@ -29,7 +29,8 @@ class ExplainError(RuntimeError):
 
 
 def parse_reply(text: str) -> Explanation:
-    """The reply must be one JSON object holding exactly `explanation` and `recommendation`."""
+    """The reply must be one JSON object holding exactly `issue`, `root_cause`, `impact`, and
+    `recommendation`."""
     stripped = text.strip()
     fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", stripped, re.DOTALL)
     if fenced:
@@ -55,6 +56,16 @@ class Explainer:
     def explain(self, finding: Finding) -> Explanation:
         view = project(finding)
         return self._explain_view(view)
+
+    def peek(self, finding: Finding) -> Explanation | None:
+        """Already-saved explanation for this exact evidence, or None — never calls the model.
+
+        Lets a viewer see an explanation someone already generated (for this finding, or for any
+        other finding whose evidence hashes the same) without spending anything, and lets the
+        frontend show it automatically on load instead of behind another click.
+        """
+        view = project(finding)
+        return self._cache.get(view.rule_id, evidence_hash(view), self.version)
 
     def _explain_view(self, view: FindingView) -> Explanation:
         digest = evidence_hash(view)

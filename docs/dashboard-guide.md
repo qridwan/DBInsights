@@ -153,6 +153,30 @@ curl -s localhost:8710/v1/apps          # 401: every other route needs you to be
 
 The first request creates its tables (`dashboard` schema) in the results database.
 
+### Alternative: run the API in Docker instead
+
+Everything in this section can run as a container instead of on your host — one less terminal,
+and your API keys only need setting once in a `.env` file instead of every launch:
+
+```bash
+cp .env.example .env    # if you don't have one yet; fill in ANTHROPIC_API_KEY/DEEPSEEK_API_KEY
+docker compose up -d ecommerce blog collector api
+```
+
+It builds `services/Dockerfile.dashboard` (a few minutes the first time: it compiles
+`packages/core` in a Node stage, then installs the Python side), then starts the same API on the
+same port. Restart it to pick up a new key or a code change:
+
+```bash
+docker compose up -d --build api
+```
+
+**One real difference**: "Scan a project > Local folder" (admin-only) scans a path on *this
+container's filesystem*, not your Mac — a host path is invisible to it unless you bind-mount it
+in. Git-URL project scans are unaffected, and everything else behaves identically; this was
+verified end to end (a full six-layer scan of `ecommerce`, findings and all) before being
+documented here.
+
 ## 7. Start the dashboard
 
 In another **new terminal**, from the repository root:

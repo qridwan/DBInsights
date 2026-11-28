@@ -37,7 +37,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
         <Icon name="chevronRight" className="h-3.5 w-3.5" />
         <span className="text-ink">{finding.finding_id}</span>
       </nav>
-      <FindingView finding={finding} scanId={ctx.scan.scan_id} ran={ctx.ran} isNew={isNew} />
+      <FindingView key={finding.finding_id} finding={finding} scanId={ctx.scan.scan_id} ran={ctx.ran} isNew={isNew} />
     </div>
   );
 }

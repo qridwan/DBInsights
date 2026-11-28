@@ -1,15 +1,16 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RemoveProject } from "@/components/RemoveProject";
-import { RunScan } from "@/components/ScanControls";
+import { RunAiScan, RunScan } from "@/components/ScanControls";
 import { Tabs } from "@/components/shell/Tabs";
 import { ScanPickerClient as ScanPickerBridge } from "@/components/shell/ScanPickerClient";
 import { Icon } from "@/components/ui/icons";
-import { api, type ScanRow } from "@/lib/api";
+import { api, currentUser, type ScanRow } from "@/lib/api";
 import { timeAgo } from "@/lib/ui";
 
 export default async function AppLayout({ children, params }: { children: React.ReactNode; params: Promise<{ app: string }> }) {
   const { app } = await params;
+  const user = await currentUser();
   // Anything that is not an application (a favicon request, a typo) is a 404, not an API error.
   const apps = await api.apps().catch(() => null);
   if (apps && !apps.some((a) => a.app === app)) notFound();
@@ -38,6 +39,7 @@ export default async function AppLayout({ children, params }: { children: React.
         <div className="flex flex-wrap items-center gap-3">
           {latest && <Suspense fallback={null}><ScanPickerBridge scans={ok} /></Suspense>}
           {project && <RemoveProject name={app} />}
+          {latest && user?.role === "admin" && <RunAiScan scanId={latest.scan_id} />}
           <RunScan app={app} project={project} />
         </div>
       </div>

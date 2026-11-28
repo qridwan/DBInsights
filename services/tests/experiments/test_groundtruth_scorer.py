@@ -231,9 +231,10 @@ def test_scoring_is_deterministic(make_manifest, make_entry, make_finding):
     assert first == second
 
 
-def test_findings_must_match_the_schema_version_1_contract(make_finding):
+def test_findings_must_match_the_known_schema_version_contract(make_finding):
+    parse_findings([make_finding(schemaVersion=2, detector="llm")])
     with pytest.raises(ValidationError):
-        parse_findings([make_finding(schemaVersion=2)])
+        parse_findings([make_finding(schemaVersion=3)])
     with pytest.raises(ValidationError):
         parse_findings([make_finding(extra="field")])
 

@@ -15,6 +15,10 @@ dependencies = [
 
 [project.optional-dependencies]
 explain = ["anthropic>=0.40"]
+# DeepSeek's API is OpenAI-compatible REST, so this provider (M9.6, analyzers/llm/provider.py)
+# needs only an HTTP client, not a new SDK; httpx is already a project dependency (dev group,
+# for FastAPI's TestClient) and is reused here as a runtime one for this extra specifically.
+deepseek = ["httpx>=0.27"]
 
 [dependency-groups]
 dev = [

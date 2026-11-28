@@ -124,6 +124,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+deepseek = [
+    { name = "httpx" },
+]
 explain = [
     { name = "anthropic" },
 ]
@@ -139,6 +142,7 @@ dev = [
 requires-dist = [
     { name = "anthropic", marker = "extra == 'explain'", specifier = ">=0.40" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", marker = "extra == 'deepseek'", specifier = ">=0.27" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.7" },
@@ -146,7 +150,7 @@ requires-dist = [
     { name = "sqlglot", specifier = ">=26" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
-provides-extras = ["explain"]
+provides-extras = ["explain", "deepseek"]
 
 [package.metadata.requires-dev]
 dev = [

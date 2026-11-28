@@ -1,0 +1,9 @@
+{
+  "_comment": "USD per 1,000,000 tokens. A dated snapshot, not a live feed from either provider — verify against the provider's own current pricing page before trusting a dollar figure this produces. cacheReadPerMillion/cacheWritePerMillion are Anthropic's prompt-caching discount/surcharge rates (cache reads are typically far cheaper than a fresh input token, cache writes somewhat more expensive); omit either and it falls back to the plain input rate (an upper bound, not a discount) rather than a guessed multiplier. Edit this file freely; any key here that is not a model (like this one) is ignored by the loader, and a model not listed reports its token counts with no dollar estimate rather than a stale or guessed one.",
+  "_asOf": "2026-11",
+  "claude-sonnet-5": { "inputPerMillion": 3.0, "outputPerMillion": 15.0, "cacheReadPerMillion": 0.3, "cacheWritePerMillion": 3.75 },
+  "claude-opus-5-5": { "inputPerMillion": 15.0, "outputPerMillion": 75.0, "cacheReadPerMillion": 1.5, "cacheWritePerMillion": 18.75 },
+  "claude-haiku-4-5-20251001": { "inputPerMillion": 1.0, "outputPerMillion": 5.0, "cacheReadPerMillion": 0.1, "cacheWritePerMillion": 1.25 },
+  "deepseek-chat": { "inputPerMillion": 0.28, "outputPerMillion": 0.42 },
+  "deepseek-reasoner": { "inputPerMillion": 0.56, "outputPerMillion": 1.68 }
+}

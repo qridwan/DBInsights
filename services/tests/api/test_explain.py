@@ -13,7 +13,12 @@ from api.explain.projection import FindingView, project
 from api.explain.prompt import SYSTEM_PROMPT
 
 GOOD = json.dumps(
-    {"explanation": "The route queries once per order.", "recommendation": "Use include."}
+    {
+        "issue": "The route queries once per order.",
+        "root_cause": "The loop awaits a query per iteration instead of batching.",
+        "impact": "Request time grows with the number of orders.",
+        "recommendation": "Use include.",
+    }
 )
 
 
@@ -80,14 +85,16 @@ def test_a_findings_score_is_byte_identical_before_and_after_explanation():
 def test_a_reply_that_tries_to_carry_a_score_is_rejected_and_the_finding_is_untouched(smuggled):
     finding = make_finding()
     before = finding.model_dump_json(by_alias=True)
-    reply = json.dumps({"explanation": "x", "recommendation": "y", **smuggled})
+    reply = json.dumps(
+        {"issue": "x", "root_cause": "y", "impact": "z", "recommendation": "w", **smuggled}
+    )
     with pytest.raises(ExplainError):
         Explainer(FakeLLM(reply), retries=0).explain(finding)
     assert finding.model_dump_json(by_alias=True) == before
 
 
-def test_the_only_output_type_has_exactly_two_text_fields():
-    assert set(Explanation.model_fields) == {"explanation", "recommendation"}
+def test_the_only_output_type_has_exactly_these_four_text_fields():
+    assert set(Explanation.model_fields) == {"issue", "root_cause", "impact", "recommendation"}
 
 
 def test_the_projection_is_frozen_and_holds_no_reference_to_the_finding():
@@ -146,11 +153,17 @@ def test_text_inside_the_finding_is_data_and_cannot_change_the_result_type():
 
 
 def test_a_reply_in_a_json_code_fence_is_accepted():
-    assert parse_reply(f"```json\n{GOOD}\n```").explanation.startswith("The route")
+    assert parse_reply(f"```json\n{GOOD}\n```").issue.startswith("The route")
 
 
 @pytest.mark.parametrize(
-    "bad", ["not json", "[]", '{"explanation": "x"}', '{"explanation": "", "recommendation": "y"}']
+    "bad",
+    [
+        "not json",
+        "[]",
+        '{"issue": "x"}',
+        '{"issue": "", "root_cause": "y", "impact": "z", "recommendation": "w"}',
+    ],
 )
 def test_invalid_replies_are_errors(bad):
     with pytest.raises(ExplainError):
@@ -238,9 +251,53 @@ def test_the_postgres_cache_round_trips_and_respects_versions():
     rule, digest = f"TEST_{uuid.uuid4().hex[:8]}", "abc"
     try:
         assert cache.get(rule, digest, "1:m") is None
-        cache.put(rule, digest, "1:m", Explanation(explanation="e", recommendation="r"))
-        assert cache.get(rule, digest, "1:m") == Explanation(explanation="e", recommendation="r")
+        cache.put(
+            rule, digest, "1:m",
+            Explanation(issue="e", root_cause="rc", impact="i", recommendation="r"),
+        )  # fmt: skip
+        assert cache.get(rule, digest, "1:m") == Explanation(
+            issue="e", root_cause="rc", impact="i", recommendation="r"
+        )
         assert cache.get(rule, digest, "2:m") is None
     finally:
         cache.conn.execute("DELETE FROM explain.cache WHERE rule_id = %s", (rule,))
         cache.close()
+
+
+def test_anthropic_llm_without_a_key_fails_clearly_not_with_a_bare_network_error(monkeypatch):
+    pytest.importorskip("anthropic", reason="only meaningful with the SDK installed")
+    from api.explain.llm import AnthropicLLM
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
+        AnthropicLLM()
+
+
+# ---- peek (saved explanations, no model call) ------------------------------------------------
+
+
+def test_peek_returns_none_before_anything_has_been_explained():
+    assert Explainer(FakeLLM()).peek(make_finding()) is None
+
+
+def test_peek_never_calls_the_model():
+    explainer = Explainer(FakeLLM())
+    explainer.peek(make_finding())
+    explainer.peek(make_finding())
+    assert explainer.calls == 0
+
+
+def test_peek_returns_what_explain_already_saved():
+    explainer = Explainer(FakeLLM())
+    finding = make_finding()
+    saved = explainer.explain(finding)
+    assert explainer.peek(finding) == saved
+
+
+def test_peek_finds_it_even_from_a_different_explainer_instance_sharing_the_cache():
+    cache = MemoryCache()
+    Explainer(FakeLLM(), cache).explain(make_finding())
+    # A different finding, same evidence: the whole point of keying by evidence hash.
+    other_finding = make_finding(fingerprint="different-finding-same-evidence")
+    found = Explainer(FakeLLM(), cache).peek(other_finding)
+    assert found is not None

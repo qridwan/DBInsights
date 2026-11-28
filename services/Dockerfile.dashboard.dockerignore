@@ -1,0 +1,16 @@
+# Applies only to Dockerfile.dashboard's build (context: repo root). The root .dockerignore
+# excludes `services` entirely, which this build needs, so this is a dedicated override
+# (Docker reads `<dockerfile-path>.dockerignore` in preference to the root one when present).
+.git
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+services/.venv
+# ~1GB of git clones from the real-world validation study (M6) — never needed at runtime.
+services/experiments/realworld/work
+apps/desktop/src-tauri/target
+apps/dashboard/.next

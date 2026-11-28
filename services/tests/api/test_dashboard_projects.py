@@ -78,6 +78,12 @@ def test_the_schema_path_must_be_a_file_inside_the_project(repo):
             project.resolve(path=str(repo), schema_path=bad)
 
 
+def test_a_schema_path_that_is_not_a_prisma_file_is_rejected_clearly(repo, tmp_path):
+    (repo / "supabase_schema.sql").write_text("-- dump\ncreate table t (id int);")
+    with pytest.raises(ProjectError, match="not a schema.prisma file"):
+        project.resolve(path=str(repo), schema_path="supabase_schema.sql")
+
+
 def test_the_name_is_made_safe_and_used_for_the_project(repo):
     assert project.resolve(path=str(repo)).name == "shop-app"
     assert project.resolve(path=str(repo), name="My Project!").name == "my-project"

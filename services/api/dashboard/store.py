@@ -52,6 +52,13 @@ CREATE TABLE IF NOT EXISTS dashboard.finding (
   fingerprint   text NOT NULL,
   PRIMARY KEY (scan_id, finding_id)
 );
+-- NULL means a packages/core rule (static); 'llm' means Approach D, added after the scan
+-- finished via add_findings() (see analyzers/finding.py's `detector` field).
+ALTER TABLE dashboard.finding ADD COLUMN IF NOT EXISTS detector text;
+-- Audit trail for an AI pass added to this scan: provider, model, usage, cost, timestamp.
+-- Deliberately not folded into `layers`, which names the deterministic evidence sources
+-- (STATIC_SOURCE, SQL, DECLARED_SCHEMA, ...) a finding's evidence came from.
+ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan jsonb;
 """
 
 SEVERITY_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
@@ -156,8 +163,8 @@ class ScanStore:
             cursor.executemany(
                 """INSERT INTO dashboard.finding (scan_id, finding_id, rule_id, severity,
                      confidence, file, line, end_line, title, body, evidence, layers,
-                     suggested_fix, fingerprint)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                     suggested_fix, fingerprint, detector)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 [
                     (
                         scan_id,
@@ -174,6 +181,7 @@ class ScanStore:
                         _json(sorted({e["source"] for e in f["evidence"]})),
                         f.get("suggestedFix"),
                         f["fingerprint"],
+                        f.get("detector"),
                     )
                     for n, f in enumerate(ordered, 1)
                 ],
@@ -191,6 +199,61 @@ class ScanStore:
                     scan_id,
                 ),
             )
+
+    def add_findings(
+        self, scan_id: str, findings: list[dict[str, Any]], ai_scan: dict[str, Any]
+    ) -> int:
+        """Appends more findings to an already-finished scan — the AI pass (Approach D),
+        run as a deliberate, separate step after the scan's own findings already exist.
+
+        Numbering continues from the scan's current highest finding_id so no id is ever
+        reused. `ai_scan` is recorded on the scan row as a plain audit trail (provider, model,
+        usage, cost, when it ran) — metadata about the pass, not evidence about a finding, and
+        recorded even when `findings` is empty: a real AI scan that confirmed nothing is still a
+        real AI scan, not indistinguishable from one that never ran at all.
+        """
+        live = self.conn.live()
+        with live.transaction(), live.cursor() as cursor:
+            cursor.execute(
+                "UPDATE dashboard.scan SET ai_scan = %s WHERE scan_id = %s",
+                (_json(ai_scan), scan_id),
+            )
+            if not findings:
+                return 0
+            cursor.execute(
+                "SELECT finding_id FROM dashboard.finding WHERE scan_id = %s"
+                " ORDER BY finding_id DESC LIMIT 1",
+                (scan_id,),
+            )
+            last = cursor.fetchone()
+            start = int(last["finding_id"][1:]) + 1 if last else 1
+            cursor.executemany(
+                """INSERT INTO dashboard.finding (scan_id, finding_id, rule_id, severity,
+                     confidence, file, line, end_line, title, body, evidence, layers,
+                     suggested_fix, fingerprint, detector)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                [
+                    (
+                        scan_id,
+                        f"F{n:03d}",
+                        f["ruleId"],
+                        f["severity"],
+                        f["confidence"],
+                        f["file"],
+                        f["line"],
+                        f.get("endLine"),
+                        f["title"],
+                        f["body"],
+                        _json(f["evidence"]),
+                        _json(sorted({e["source"] for e in f["evidence"]})),
+                        f.get("suggestedFix"),
+                        f["fingerprint"],
+                        f.get("detector"),
+                    )
+                    for n, f in enumerate(findings, start)
+                ],
+            )
+        return len(findings)
 
     # ---- reads ------------------------------------------------------------
 

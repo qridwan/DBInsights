@@ -144,10 +144,36 @@ def test_the_summary_carries_counts_and_layer_timings(client):
     assert summary["layer_seconds"] == {"static_orm": 1.0}
 
 
-def test_the_explanation_is_unavailable_not_broken_without_a_key(client, monkeypatch):
+def test_the_explanation_is_unavailable_not_broken_without_either_key(client, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     response = client.get(f"/v1/scans/{SCAN}/findings/F001/explanation")
-    assert response.status_code == 503 and "ANTHROPIC_API_KEY" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert response.status_code == 503
+    assert "ANTHROPIC_API_KEY" in detail and "DEEPSEEK_API_KEY" in detail
+
+
+def test_the_explanation_layer_falls_back_to_deepseek_when_only_that_key_is_set(
+    client, monkeypatch
+):
+    calls = []
+
+    class FakeDeepSeekLLM:
+        def __init__(self):
+            calls.append("deepseek")
+            self.name = "deepseek-chat"
+
+        def complete(self, system, user):
+            return '{"issue": "e", "root_cause": "rc", "impact": "i", "recommendation": "r"}'
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    monkeypatch.setattr(dashboard, "DeepSeekLLM", FakeDeepSeekLLM)
+    dashboard.app.state.__dict__.pop("explainer", None)
+
+    response = client.get(f"/v1/scans/{SCAN}/findings/F001/explanation")
+    assert response.status_code == 200
+    assert calls == ["deepseek"]
 
 
 def test_an_explanation_never_alters_the_stored_finding(client):
@@ -157,14 +183,58 @@ def test_an_explanation_never_alters_the_stored_finding(client):
         name = "fake"
 
         def complete(self, system, user):
-            return '{"explanation": "e", "recommendation": "r"}'
+            return '{"issue": "e", "root_cause": "rc", "impact": "i", "recommendation": "r"}'
 
     client.app.state.explainer = Explainer(Fake())
     before = copy.deepcopy(client.app.state.store.rows)
     response = client.get(f"/v1/scans/{SCAN}/findings/F001/explanation")
     assert response.status_code == 200
-    assert response.json() == {"explanation": "e", "recommendation": "r"}
+    assert response.json() == {
+        "issue": "e",
+        "root_cause": "rc",
+        "impact": "i",
+        "recommendation": "r",
+    }
     assert client.app.state.store.rows == before
+
+
+def test_the_cached_explanation_route_is_404_before_anything_was_ever_explained(client):
+    from api.explain import Explainer
+
+    class Fake:
+        name = "fake"
+
+        def complete(self, system, user):
+            return '{"issue": "e", "root_cause": "rc", "impact": "i", "recommendation": "r"}'
+
+    # A fresh, test-local MemoryCache — not the real Postgres-backed one `_explainer()` would
+    # build lazily, which is shared with every other test (and real usage) and could already
+    # have F001's fixed evidence cached from somewhere else entirely.
+    client.app.state.explainer = Explainer(Fake())
+    response = client.get(f"/v1/scans/{SCAN}/findings/F001/explanation/cached")
+    assert response.status_code == 404
+
+
+def test_the_cached_explanation_route_returns_it_without_another_model_call(client):
+    from api.explain import Explainer
+
+    calls = []
+
+    class Fake:
+        name = "fake"
+
+        def complete(self, system, user):
+            calls.append(1)
+            return '{"issue": "e", "root_cause": "rc", "impact": "i", "recommendation": "r"}'
+
+    client.app.state.explainer = Explainer(Fake())
+    client.get(f"/v1/scans/{SCAN}/findings/F001/explanation")  # generates and saves it
+    assert len(calls) == 1
+
+    response = client.get(f"/v1/scans/{SCAN}/findings/F001/explanation/cached")
+    assert response.status_code == 200
+    assert response.json()["issue"] == "e"
+    assert len(calls) == 1, "peeking at a saved explanation must never call the model again"
 
 
 def test_only_one_scan_runs_at_a_time(client):

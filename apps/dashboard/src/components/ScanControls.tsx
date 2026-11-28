@@ -35,3 +35,70 @@ export function RunScan({ app, project = false }: { app: string; project?: boole
     </div>
   );
 }
+
+const PROVIDERS = [
+  { value: "deepseek", label: "DeepSeek" },
+  { value: "anthropic", label: "Anthropic" },
+];
+
+/** Admin-only, opt-in, and never automatic: Approach D (services/analyzers/llm) costs a real API
+ * call per discovered window. A click here is a deliberate decision to spend money, not a side
+ * effect of viewing a scan — the confirm step says so before anything runs. */
+export function RunAiScan({ scanId }: { scanId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [provider, setProvider] = useState("deepseek");
+  const [state, setState] = useState<"idle" | "running" | "error" | "done">("idle");
+  const [message, setMessage] = useState("");
+
+  async function run() {
+    setState("running");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/ai-scan/${scanId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ provider }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.detail ?? "AI scan failed");
+      setState("done");
+      setMessage(`${body.findingsAdded} finding${body.findingsAdded === 1 ? "" : "s"} added from ${body.windowsScanned} window${body.windowsScanned === 1 ? "" : "s"} (${body.usage.calls} model calls).`);
+      router.refresh();
+    } catch (error) {
+      setState("error");
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink shadow-card hover:border-line-strong">
+        <Icon name="spark" />
+        Run AI scan
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-card">
+      <p className="max-w-xs text-xs text-muted">
+        Asks a language model to judge each candidate call site. This costs real API calls and
+        takes longer than the regular scan, and — unlike the static rules — its output is not
+        guaranteed to be identical next time you run it.
+      </p>
+      <div className="flex items-center gap-2">
+        <select value={provider} onChange={(e) => setProvider(e.target.value)} disabled={state === "running"} className="rounded-md border border-line bg-canvas px-2 py-1 text-xs">
+          {PROVIDERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+        <button onClick={run} disabled={state === "running"} className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90 disabled:opacity-70">
+          {state === "running" && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+          {state === "running" ? "Scanning..." : "Confirm and run"}
+        </button>
+        <button onClick={() => setOpen(false)} disabled={state === "running"} className="text-xs text-muted hover:underline">Cancel</button>
+      </div>
+      {state === "error" && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{message}</p>}
+      {state === "done" && <p className="text-xs text-emerald-700 dark:text-emerald-400">{message}</p>}
+    </div>
+  );
+}

@@ -3,8 +3,9 @@
 Shared by every Python layer: analyzers produce findings in this shape and the
 ground-truth scorer consumes them.
 
-Its shape must match schemaVersion 1 exactly; never change it without bumping
-the version on both sides.
+Its shape must match schemaVersion 2 exactly (packages/core bumped from 1 to 2 to add the
+optional `detector` field for Approach D's LLM-based findings); never change it without
+bumping the version on both sides.
 """
 
 from typing import Any, Literal
@@ -33,7 +34,7 @@ class Evidence(_Contract):
 
 
 class Finding(_Contract):
-    schema_version: Literal[1]
+    schema_version: Literal[1, 2]
     rule_id: str
     severity: Level
     confidence: Level
@@ -45,6 +46,8 @@ class Finding(_Contract):
     evidence: list[Evidence]
     suggested_fix: str | None = None
     fingerprint: str
+    #: Absent/"static" = packages/core. "llm" = Approach D (services/analyzers/llm).
+    detector: Literal["static", "llm"] | None = None
 
 
 _FINDINGS = TypeAdapter(list[Finding])

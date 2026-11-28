@@ -6,7 +6,8 @@ import { ConfidenceMeter, LayerChip, SeverityBadge, SEVERITY_COLOR } from "@/com
 import { Icon } from "@/components/ui/icons";
 import { ApiProblem, NoScan } from "@/components/ui/State";
 import { Stat } from "@/components/ui/Stat";
-import { api, type Finding, type Level } from "@/lib/api";
+import { RunAiScan } from "@/components/ScanControls";
+import { api, currentUser, type Finding, type Level } from "@/lib/api";
 import { diffFindings, loadScan, type ScanContext } from "@/lib/scans";
 import { LAYERS, shortTime } from "@/lib/ui";
 
@@ -17,6 +18,7 @@ const RANK: Record<Level, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 export default async function Overview({ params, searchParams }: { params: Promise<{ app: string }>; searchParams: Promise<{ scan?: string }> }) {
   const { app } = await params;
   const { scan: scanParam } = await searchParams;
+  const user = await currentUser();
   let ctx: ScanContext | null;
   let findings: Finding[] = [];
   let before: Finding[] | null = null;
@@ -53,8 +55,26 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <div role="alert" className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
           <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">The analyzer found no Prisma operations in this project.</p>
-            <p className="mt-1 opacity-90">It loaded {source?.coverage?.source_files} source files and located none, so having no findings here is not evidence of clean code. It probably did not recognise how this project creates its Prisma client (for example a client imported from another package, a class that extends PrismaClient, or a wrapper it cannot follow).</p>
+            {source?.schema_candidates.length === 0 ? (
+              <>
+                <p className="font-semibold">This project doesn&apos;t appear to use Prisma.</p>
+                <p className="mt-1 opacity-90">
+                  No <code className="rounded bg-black/5 px-1 py-0.5 dark:bg-white/10">schema.prisma</code> file exists anywhere in it, and the analyzer found no Prisma calls in its {source?.coverage?.source_files} source files either. This static scan is Prisma-specific by design, so it has nothing to say about a project built on a different ORM, framework, or language.
+                </p>
+                <div className="mt-3">
+                  {user?.role === "admin" ? (
+                    <RunAiScan scanId={scan.scan_id} />
+                  ) : (
+                    <p className="text-xs opacity-75">An administrator can run an AI-based scan instead, which works across any stack.</p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">The analyzer found no Prisma operations in this project.</p>
+                <p className="mt-1 opacity-90">It loaded {source?.coverage?.source_files} source files and located none, so having no findings here is not evidence of clean code. It probably did not recognise how this project creates its Prisma client (for example a client imported from another package, a class that extends PrismaClient, or a wrapper it cannot follow).</p>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -149,6 +169,14 @@ export default async function Overview({ params, searchParams }: { params: Promi
         Scan {scan.scan_id.slice(0, 8)} · {new Date(scan.started_at).toLocaleString()} · analyzer code {summary.git_commit}{summary.git_dirty ? " (uncommitted changes)" : ""}
         {source?.commit ? ` · project commit ${source.commit.slice(0, 10)}` : ""}
       </p>
+      {summary.ai_scan && (
+        <p className="flex items-center gap-1.5 text-xs text-faint">
+          <Icon name="spark" className="h-3.5 w-3.5 text-violet-500" />
+          Last AI scan: {summary.ai_scan.provider} ({summary.ai_scan.model}) · {summary.ai_scan.windowsScanned} window{summary.ai_scan.windowsScanned === 1 ? "" : "s"} · {summary.ai_scan.findingsAdded} finding{summary.ai_scan.findingsAdded === 1 ? "" : "s"} added
+          {summary.ai_scan.cache.hits != null && ` · ${summary.ai_scan.cache.hits} cache hit${summary.ai_scan.cache.hits === 1 ? "" : "s"}`}
+          {" · "}{new Date(summary.ai_scan.ranAt).toLocaleString()}
+        </p>
+      )}
     </div>
   );
 }
