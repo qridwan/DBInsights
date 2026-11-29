@@ -8,6 +8,7 @@ rules, and appends the result via ScanStore.add_findings() rather than scan.py's
 finish() — the scan already finished; this is a second, independent pass over it.
 """
 
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -64,6 +65,7 @@ def run_ai_scan(
     provider_name: str,
     cache: ResultCache,
     max_windows: int = MAX_WINDOWS,
+    ready: threading.Event | None = None,
 ) -> dict[str, Any]:
     """Runs Approach D against the scan's own source and appends confirmed findings to it.
 
@@ -74,37 +76,51 @@ def run_ai_scan(
     Returns the `ai_scan` summary that was also recorded on the scan row. Zero findings is a
     valid, non-error result; a missing API key or unknown provider raises (the route turns that
     into the right HTTP status, the same way `_explainer` does for the existing explain layer).
+
+    `ready`: set right after the total number of call sites is known and recorded — the one point
+    before which a client polling for progress has nothing real to show yet (used by a caller that
+    wants to respond to its HTTP request as soon as that happens, while judging continues on a
+    background thread).
     """
+    scan_id = scan["scan_id"]
     root, schema_text = _resolve_source(scan)
     windows = find_call_sites(root, schema_text=schema_text, max_windows=max_windows)
+    store.start_ai_scan(scan_id, len(windows))
+    if ready is not None:
+        ready.set()
 
-    discoverer: Provider = build_provider(provider_name)
-    verifier: Provider = build_provider(provider_name)
-    findings: list[dict[str, Any]] = []
-    for window in windows:
-        result = run_cached(discoverer, verifier, window, cache)
-        if result.finding is not None:
-            findings.append(
-                result.finding.model_dump(mode="json", by_alias=True, exclude_none=True)
-            )
+    try:
+        discoverer: Provider = build_provider(provider_name)
+        verifier: Provider = build_provider(provider_name)
+        findings: list[dict[str, Any]] = []
+        for window in windows:
+            result = run_cached(discoverer, verifier, window, cache)
+            if result.finding is not None:
+                findings.append(
+                    result.finding.model_dump(mode="json", by_alias=True, exclude_none=True)
+                )
+            store.bump_ai_scan_progress(scan_id)
 
-    usage = discoverer.usage + verifier.usage
-    cache_hits = getattr(cache, "hits", None)
-    cache_misses = getattr(cache, "misses", None)
-    ai_scan = {
-        "provider": provider_name,
-        "model": discoverer.name,
-        "ranAt": datetime.now(UTC).isoformat(),
-        "windowsScanned": len(windows),
-        "findingsAdded": len(findings),
-        "cache": {"hits": cache_hits, "misses": cache_misses},
-        "usage": {
-            "calls": usage.calls,
-            "inputTokens": usage.input_tokens,
-            "outputTokens": usage.output_tokens,
-            "cacheReadTokens": usage.cache_read_tokens,
-            "cacheWriteTokens": usage.cache_write_tokens,
-        },
-    }
-    store.add_findings(scan["scan_id"], findings, ai_scan)
+        usage = discoverer.usage + verifier.usage
+        cache_hits = getattr(cache, "hits", None)
+        cache_misses = getattr(cache, "misses", None)
+        ai_scan = {
+            "provider": provider_name,
+            "model": discoverer.name,
+            "ranAt": datetime.now(UTC).isoformat(),
+            "windowsScanned": len(windows),
+            "findingsAdded": len(findings),
+            "cache": {"hits": cache_hits, "misses": cache_misses},
+            "usage": {
+                "calls": usage.calls,
+                "inputTokens": usage.input_tokens,
+                "outputTokens": usage.output_tokens,
+                "cacheReadTokens": usage.cache_read_tokens,
+                "cacheWriteTokens": usage.cache_write_tokens,
+            },
+        }
+    except Exception as error:
+        store.fail_ai_scan(scan_id, f"{type(error).__name__}: {error}")
+        raise
+    store.add_findings(scan_id, findings, ai_scan)
     return ai_scan

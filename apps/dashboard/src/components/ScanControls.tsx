@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { ScanSteps, useScanProgress } from "@/components/ScanSteps";
+import { AiScanProgressBar, ScanSteps, useAiScanProgress, useScanProgress } from "@/components/ScanSteps";
 
 export function RunScan({ app, project = false }: { app: string; project?: boolean }) {
   const router = useRouter();
@@ -81,11 +81,31 @@ export function RunAiScan({ scanId }: { scanId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState("deepseek");
-  const [state, setState] = useState<"idle" | "running" | "error" | "done">("idle");
+  const [state, setState] = useState<"idle" | "launching" | "running" | "error" | "done">("idle");
   const [message, setMessage] = useState("");
+  const [activeScanId, setActiveScanId] = useState<string | null>(null);
+  const progress = useAiScanProgress(state === "running" ? activeScanId : null);
+
+  useEffect(() => {
+    if (state !== "running" || !activeScanId) return;
+    if (progress.status === "ok") {
+      setState("done");
+      const summary = progress.summary;
+      setMessage(
+        summary
+          ? `${summary.findingsAdded} finding${summary.findingsAdded === 1 ? "" : "s"} added from ${summary.windowsScanned} window${summary.windowsScanned === 1 ? "" : "s"} (${summary.usage.calls} model calls).`
+          : "Done.",
+      );
+      router.refresh();
+    } else if (progress.status === "failed") {
+      setState("error");
+      setMessage(progress.error ?? "AI scan failed");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress.status]);
 
   async function run() {
-    setState("running");
+    setState("launching");
     setMessage("");
     try {
       const response = await fetch(`/api/ai-scan/${scanId}`, {
@@ -95,9 +115,8 @@ export function RunAiScan({ scanId }: { scanId: string }) {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail ?? "AI scan failed");
-      setState("done");
-      setMessage(`${body.findingsAdded} finding${body.findingsAdded === 1 ? "" : "s"} added from ${body.windowsScanned} window${body.windowsScanned === 1 ? "" : "s"} (${body.usage.calls} model calls).`);
-      router.refresh();
+      setActiveScanId(scanId);
+      setState("running");
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : String(error));
@@ -113,6 +132,8 @@ export function RunAiScan({ scanId }: { scanId: string }) {
     );
   }
 
+  const busy = state === "launching" || state === "running";
+
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-card">
       <p className="max-w-xs text-xs text-muted">
@@ -120,15 +141,20 @@ export function RunAiScan({ scanId }: { scanId: string }) {
         takes longer than the regular scan, and — unlike the static rules — its output is not
         guaranteed to be identical next time you run it.
       </p>
+      {busy && (
+        <div className="w-56">
+          <AiScanProgressBar total={progress.total} done={progress.done} />
+        </div>
+      )}
       <div className="flex items-center gap-2">
-        <select value={provider} onChange={(e) => setProvider(e.target.value)} disabled={state === "running"} className="rounded-md border border-line bg-canvas px-2 py-1 text-xs">
+        <select value={provider} onChange={(e) => setProvider(e.target.value)} disabled={busy} className="rounded-md border border-line bg-canvas px-2 py-1 text-xs">
           {PROVIDERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
-        <button onClick={run} disabled={state === "running"} className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90 disabled:opacity-70">
-          {state === "running" && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-          {state === "running" ? "Scanning..." : "Confirm and run"}
+        <button onClick={run} disabled={busy} className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90 disabled:opacity-70">
+          {busy && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+          {busy ? "Scanning..." : "Confirm and run"}
         </button>
-        <button onClick={() => setOpen(false)} disabled={state === "running"} className="text-xs text-muted hover:underline">Cancel</button>
+        <button onClick={() => setOpen(false)} disabled={busy} className="text-xs text-muted hover:underline">Cancel</button>
       </div>
       {state === "error" && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{message}</p>}
       {state === "done" && <p className="text-xs text-emerald-700 dark:text-emerald-400">{message}</p>}

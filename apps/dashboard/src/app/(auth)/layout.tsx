@@ -4,34 +4,47 @@ import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Icon, type IconName } from "@/components/ui/icons";
 
 const POINTS: { icon: IconName; title: string; text: string }[] = [
-	{ icon: "layers", title: "Evidence, not guesses", text: "Every finding shows which layers back it: source, SQL, schema, runtime and data." },
-	{ icon: "lock", title: "Private by default", text: "The projects you scan belong to your account and nobody else's." },
-	{ icon: "database", title: "No database to get started", text: "Point it at a Prisma repository and get findings in seconds." },
+	{ icon: "layers", title: "Evidence-based", text: "Every finding cites the source, SQL, schema or runtime behind it." },
+	{ icon: "lock", title: "Private by default", text: "Scans belong only to your account." },
+	{ icon: "database", title: "No setup required", text: "Point it at a repository and start scanning." },
 ];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-			<aside className="relative hidden overflow-hidden bg-[#0d1117] p-12 text-slate-200 lg:flex lg:flex-col">
-				<div className="absolute inset-0 opacity-60" style={{ background: "radial-gradient(60% 50% at 20% 0%, rgba(99,102,241,.35), transparent 70%), radial-gradient(50% 40% at 90% 100%, rgba(20,184,166,.22), transparent 70%)" }} />
-				<div className="absolute inset-0 opacity-[.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
-				<div className="relative"><Brand onDark /></div>
-				<div className="relative mt-auto max-w-md">
-					<h2 className="text-3xl font-semibold leading-tight tracking-tight text-white">See what your database is really doing.</h2>
-					<p className="mt-3 text-sm leading-relaxed text-slate-400">DBInsight correlates source code, schema, queries and data to find performance and data-quality problems, and shows you why it believes each one.</p>
-					<ul className="mt-10 space-y-6">
-						{POINTS.map((p) => (
-							<li key={p.title} className="flex gap-4">
-								<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-indigo-200 ring-1 ring-white/10"><Icon name={p.icon} className="h-[18px] w-[18px]" /></span>
-								<div>
-									<div className="text-sm font-medium text-white">{p.title}</div>
-									<div className="mt-0.5 text-sm text-slate-400">{p.text}</div>
-								</div>
-							</li>
-						))}
-					</ul>
+			<aside className="relative hidden overflow-hidden bg-[#0a0d14] p-12 text-slate-200 lg:flex lg:flex-col">
+				<div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(42% 38% at 10% 6%, rgba(99,102,241,.38), transparent 70%), radial-gradient(36% 32% at 90% 94%, rgba(45,212,191,.16), transparent 70%)" }} />
+				<div className="pointer-events-none absolute inset-0 opacity-[.05]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+				<div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-white/10 to-transparent" />
+
+				<div className="relative shrink-0"><Brand onDark /></div>
+
+				<div className="relative flex flex-1 items-center">
+					<div className="max-w-md">
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-indigo-300 ring-1 ring-inset ring-white/10">
+							<span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+							Database observability
+						</span>
+						<h2 className="mt-5 text-[2.1rem] font-semibold leading-[1.15] tracking-tight text-white">Database health, backed by evidence.</h2>
+						<p className="mt-3 text-sm leading-relaxed text-slate-400">Correlates source code, schema, queries and runtime data to explain every finding.</p>
+
+						<ul className="mt-9 border-t border-white/[.07]">
+							{POINTS.map((p) => (
+								<li key={p.title} className="flex items-start gap-3.5 border-b border-white/[.07] py-4">
+									<span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-indigo-300 ring-1 ring-inset ring-indigo-400/20">
+										<Icon name={p.icon} className="h-[15px] w-[15px]" />
+									</span>
+									<div>
+										<div className="text-sm font-medium text-white">{p.title}</div>
+										<div className="mt-0.5 text-[13px] text-slate-400">{p.text}</div>
+									</div>
+								</li>
+							))}
+						</ul>
+					</div>
 				</div>
-				<p className="relative mt-14 text-xs text-slate-500">Research project, IIT Jahangirnagar University.</p>
+
+				<p className="relative shrink-0 text-xs text-slate-500">Research project · IIT Jahangirnagar University</p>
 			</aside>
 
 			<main className="relative flex flex-col bg-canvas px-6 py-8 sm:px-12">

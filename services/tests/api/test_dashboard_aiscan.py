@@ -3,6 +3,7 @@ opt-in, never automatic) and `ScanStore.add_findings()` (appending to an already
 
 import copy
 import os
+import time
 import uuid
 
 import pytest
@@ -21,7 +22,36 @@ class FakeStoreWithAiScan(FakeStore):
 
     def add_findings(self, scan_id, findings, ai_scan):
         self.added.append((scan_id, findings, ai_scan))
+        self.scan_row["ai_scan"] = ai_scan
+        self.scan_row["ai_scan_status"] = None
+        self.scan_row["ai_scan_error"] = None
         return len(findings)
+
+    def start_ai_scan(self, scan_id, total):
+        self.scan_row["ai_scan_status"] = "running"
+        self.scan_row["ai_scan_total"] = total
+        self.scan_row["ai_scan_done"] = 0
+        self.scan_row["ai_scan_error"] = None
+
+    def bump_ai_scan_progress(self, scan_id):
+        self.scan_row["ai_scan_done"] = (self.scan_row.get("ai_scan_done") or 0) + 1
+
+    def fail_ai_scan(self, scan_id, error):
+        self.scan_row["ai_scan_status"] = "failed"
+        self.scan_row["ai_scan_error"] = error
+
+
+def _wait_for_background_ai_scan(client, timeout=2.0):
+    """The route returns as soon as the call sites to judge are known; the (fake, near-instant)
+    judging itself finishes a moment later on a background thread. Polling the lock is the signal
+    available from outside: it is held for exactly as long as that thread is still running."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if dashboard._scan_lock.acquire(blocking=False):
+            dashboard._scan_lock.release()
+            return
+        time.sleep(0.02)
+    raise AssertionError("the background AI scan never released the scan lock")
 
 
 @pytest.fixture
@@ -97,6 +127,7 @@ def test_a_successful_run_appends_findings_and_returns_the_summary(client, monke
     monkeypatch.setattr("api.dashboard.aiscan.find_call_sites", fake_find_call_sites)
     monkeypatch.setattr("api.dashboard.aiscan.run_cached", fake_run_cached)
     monkeypatch.setattr("api.dashboard.aiscan.build_provider", lambda name: FakeProvider())
+    monkeypatch.setattr("api.dashboard.app.build_provider", lambda name: FakeProvider())
     monkeypatch.setattr(
         "api.dashboard.aiscan._resolve_source", lambda scan: (__import__("pathlib").Path("."), "")
     )
@@ -104,48 +135,61 @@ def test_a_successful_run_appends_findings_and_returns_the_summary(client, monke
 
     response = client.post(f"/v1/scans/{SCAN}/ai-scan", json={"provider": "anthropic"})
     assert response.status_code == 201
-    body = response.json()
-    assert body["windowsScanned"] == 1
-    assert body["findingsAdded"] == 1
-    assert body["provider"] == "anthropic"
-    assert body["usage"]["calls"] == 2  # discoverer + verifier, one each
+    assert response.json() == {"scan_id": SCAN, "status": "running"}
+    _wait_for_background_ai_scan(client)
 
     [(scan_id, findings, ai_scan)] = client.app.state.store.added
     assert scan_id == SCAN
     assert findings == [
         {"ruleId": "N_PLUS_ONE_IN_LOOP", "detector": "llm", "fingerprint": "llm:abc"}
     ]
+    assert ai_scan["windowsScanned"] == 1
     assert ai_scan["findingsAdded"] == 1
+    assert ai_scan["provider"] == "anthropic"
+    assert ai_scan["usage"]["calls"] == 2  # discoverer + verifier, one each
+    assert client.app.state.store.scan_row["ai_scan_status"] is None  # cleared on success
 
 
 def test_a_missing_api_key_is_a_clear_503_not_a_crash(client, monkeypatch):
     def raise_not_configured(name):
         raise RuntimeError(f"{name} needs an API key")
 
-    monkeypatch.setattr("api.dashboard.aiscan.build_provider", raise_not_configured)
-    monkeypatch.setattr(
-        "api.dashboard.aiscan._resolve_source", lambda scan: (__import__("pathlib").Path("."), "")
-    )
-    monkeypatch.setattr(
-        "api.dashboard.aiscan.find_call_sites", lambda root, schema_text="", max_windows=50: []
-    )
+    monkeypatch.setattr("api.dashboard.app.build_provider", raise_not_configured)
     monkeypatch.setattr("api.dashboard.app._ai_cache", lambda request: object())
 
     response = client.post(f"/v1/scans/{SCAN}/ai-scan", json={"provider": "deepseek"})
     assert response.status_code == 503
     assert "API key" in response.json()["detail"]
+    # rejected before anything was even spawned in the background
+    assert client.app.state.store.added == []
 
 
-def test_the_scan_lock_is_released_even_when_the_ai_scan_fails(client, monkeypatch):
+def test_the_scan_lock_is_released_even_when_the_background_ai_scan_fails(client, monkeypatch):
+    """A failure after the response has already gone out (e.g. a provider error mid-judging)
+    has no HTTP response left to attach it to — it is recorded on the scan row instead, and the
+    lock is still released so the next scan isn't stuck behind a dead one."""
+    monkeypatch.setattr("api.dashboard.app.build_provider", lambda name: object())
     monkeypatch.setattr(
-        "api.dashboard.aiscan._resolve_source",
-        lambda scan: (_ for _ in ()).throw(RuntimeError("boom")),
+        "api.dashboard.aiscan._resolve_source", lambda scan: (__import__("pathlib").Path("."), "")
     )
+    monkeypatch.setattr(
+        "api.dashboard.aiscan.find_call_sites",
+        lambda root, schema_text="", max_windows=50: [object()],
+    )
+    monkeypatch.setattr("api.dashboard.aiscan.build_provider", lambda name: object())
+
+    def boom(discoverer, verifier, window, cache):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("api.dashboard.aiscan.run_cached", boom)
     monkeypatch.setattr("api.dashboard.app._ai_cache", lambda request: object())
+
     response = client.post(f"/v1/scans/{SCAN}/ai-scan", json={"provider": "anthropic"})
-    assert response.status_code == 503
-    assert dashboard._scan_lock.acquire(blocking=False)
-    dashboard._scan_lock.release()
+    assert response.status_code == 201  # it had already started by the time it failed
+    _wait_for_background_ai_scan(client)
+
+    assert client.app.state.store.scan_row["ai_scan_status"] == "failed"
+    assert "boom" in client.app.state.store.scan_row["ai_scan_error"]
 
 
 # ---- the real store (needs the results database) -----------------------------------------------

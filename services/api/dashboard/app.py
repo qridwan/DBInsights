@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict
 
 from analyzers.finding import Finding
 from analyzers.llm.provider import BY_NAME as AI_SCAN_PROVIDERS
+from analyzers.llm.provider import build_provider
 from api.explain import AnthropicLLM, DeepSeekLLM, Explainer, ExplainError, PostgresCache
 from experiments.ablation.experiment import REPO_ROOT
 
@@ -268,6 +269,14 @@ def scan_summary(scan_id: str, store: StoreDep, user: CurrentUser) -> dict[str, 
         # Live while the scan runs in the background: layers finished so far, in order, so a
         # polling client can show real step-by-step progress instead of a blind spinner.
         "progress": scan["progress"],
+        "ai_scan": scan["ai_scan"],
+        "ai_scan_status": scan["ai_scan_status"],
+        "ai_scan_progress": (
+            {"total": scan["ai_scan_total"], "done": scan["ai_scan_done"]}
+            if scan["ai_scan_total"] is not None
+            else None
+        ),
+        "ai_scan_error": scan["ai_scan_error"],
         "git_commit": scan["git_commit"],
         "git_dirty": scan["git_dirty"],
         "kind": scan["kind"],
@@ -432,7 +441,11 @@ def ai_scan(
     """Approach D (services/analyzers/llm), run once, on demand, against this scan's own source.
 
     Admin-only: distinct from `can_scan_local` (a filesystem-access risk) because this one has a
-    real API cost attached to every click, not a security boundary. Never runs automatically."""
+    real API cost attached to every click, not a security boundary. Never runs automatically.
+
+    Runs on a background thread, the same way the regular scan does: the response comes back as
+    soon as the call sites to judge are known (so GET /v1/scans/{id} has real progress to poll
+    from the first request), not after every one of them has been sent to the model."""
     if user["role"] != "admin":
         raise HTTPException(403, "running an AI scan is limited to administrators")
     if body.provider not in AI_SCAN_PROVIDERS:
@@ -440,16 +453,20 @@ def ai_scan(
             422, f"unknown provider {body.provider!r}; choose one of {sorted(AI_SCAN_PROVIDERS)}"
         )
     scan = _scan_or_404(store, scan_id, user)
-    if not _scan_lock.acquire(blocking=False):
-        raise HTTPException(409, "a scan is already running")
     try:
-        return run_ai_scan(scan, store, body.provider, _ai_cache(request))
+        build_provider(body.provider)  # fails fast (no network) if the key isn't configured
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from error
-    except Exception as error:
-        raise HTTPException(502, f"AI scan failed: {type(error).__name__}: {error}") from error
-    finally:
-        _scan_lock.release()
+    if not _scan_lock.acquire(blocking=False):
+        raise HTTPException(409, "a scan is already running")
+    ready = threading.Event()
+    cache = _ai_cache(request)
+    _run_in_background(
+        lambda: run_ai_scan(scan, store, body.provider, cache, ready=ready), _scan_lock
+    )
+    if not ready.wait(timeout=10):
+        raise HTTPException(500, "AI scan did not start in time")
+    return {"scan_id": scan_id, "status": "running"}
 
 
 def _snapshot(store: ScanStore, scan_id: str, column: str, user: dict[str, Any]) -> Any:

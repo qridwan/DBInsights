@@ -62,6 +62,14 @@ ALTER TABLE dashboard.finding ADD COLUMN IF NOT EXISTS detector text;
 -- Deliberately not folded into `layers`, which names the deterministic evidence sources
 -- (STATIC_SOURCE, SQL, DECLARED_SCHEMA, ...) a finding's evidence came from.
 ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan jsonb;
+-- Live while an AI scan (Approach D) runs in the background, one call site at a time, so a
+-- client polling GET /v1/scans/{id} can show a real "N of M judged" bar. NULL before the first
+-- run and again once one finishes — the finished result lives in `ai_scan` above, not here.
+ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan_status text
+  CHECK (ai_scan_status IN ('running', 'failed'));
+ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan_total integer;
+ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan_done integer;
+ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan_error text;
 
 -- Triage state for a finding, keyed by (app, fingerprint) rather than (scan_id, finding_id) so it
 -- survives re-scans: the same bug keeps its status and note even though every re-scan assigns it
@@ -238,7 +246,8 @@ class ScanStore:
         live = self.conn.live()
         with live.transaction(), live.cursor() as cursor:
             cursor.execute(
-                "UPDATE dashboard.scan SET ai_scan = %s WHERE scan_id = %s",
+                "UPDATE dashboard.scan SET ai_scan = %s,"
+                " ai_scan_status = NULL, ai_scan_error = NULL WHERE scan_id = %s",
                 (_json(ai_scan), scan_id),
             )
             if not findings:
@@ -277,6 +286,29 @@ class ScanStore:
                 ],
             )
         return len(findings)
+
+    def start_ai_scan(self, scan_id: str, total: int) -> None:
+        """Call sites discovered, before judging any of them — the frontend's progress bar's
+        denominator is known from the very first poll."""
+        self.conn.execute(
+            "UPDATE dashboard.scan SET ai_scan_status = 'running', ai_scan_total = %s,"
+            " ai_scan_done = 0, ai_scan_error = NULL WHERE scan_id = %s",
+            (total, scan_id),
+        )
+
+    def bump_ai_scan_progress(self, scan_id: str) -> None:
+        """One more call site judged, while the AI scan is still running in the background."""
+        self.conn.execute(
+            "UPDATE dashboard.scan SET ai_scan_done = ai_scan_done + 1 WHERE scan_id = %s",
+            (scan_id,),
+        )
+
+    def fail_ai_scan(self, scan_id: str, error: str) -> None:
+        self.conn.execute(
+            "UPDATE dashboard.scan SET ai_scan_status = 'failed', ai_scan_error = %s"
+            " WHERE scan_id = %s",
+            (error[:2000], scan_id),
+        )
 
     # ---- reads ------------------------------------------------------------
 

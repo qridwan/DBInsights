@@ -105,6 +105,11 @@ export interface ScanSummary {
   // Present once an admin has run "Run AI scan" against this scan at least once; absent
   // otherwise. Approach D's own audit trail, separate from `layers` (the deterministic layers).
   ai_scan: AiScanSummary | null;
+  // Live while an AI scan is judging call sites in the background; null before the first run
+  // and again once one finishes (the result then lives in `ai_scan` above).
+  ai_scan_status: "running" | "failed" | null;
+  ai_scan_progress: { total: number; done: number } | null;
+  ai_scan_error: string | null;
 }
 
 export interface ProjectSource {
