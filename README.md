@@ -94,6 +94,7 @@ flowchart LR
 | Runtime | Prisma client extension + driver-adapter wrapper, per-request SQL | `packages/collector`, `services/api`, `services/analyzers/runtime` | yes | done (M3.2–M3.3) |
 | SQL | generated SQL (SQLGlot) | `services/analyzers` | yes | planned |
 | Data quality | windowed profiles, referential integrity, learned-baseline anomaly detection | `services/analyzers/dataquality`, `services/analyzers/anomaly` | yes | done (M4.1–M4.2) |
+| LLM-based, ORM-agnostic (Approach D) | a two-stage Discoverer/Verifier pipeline over any language/ORM | `services/analyzers/llm` | no | done (M9, RQ7; costs real API calls, opt-in from the dashboard) |
 
 **Approach B** = static ORM analysis + declared schema. It runs with no database at all, and it is what the TypeScript core delivers on its own.
 
@@ -103,7 +104,7 @@ Every layer reports in one shape, defined once in [`packages/core/src/models.ts`
 
 ```ts
 interface Finding {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   ruleId: string;                 // e.g. "N_PLUS_ONE_IN_LOOP"
   severity: "LOW" | "MEDIUM" | "HIGH";
   confidence: "LOW" | "MEDIUM" | "HIGH";
@@ -112,12 +113,13 @@ interface Finding {
   evidence: Evidence[];           // each item names its source layer
   suggestedFix?: string;          // markdown code block, never auto-applied
   fingerprint: string;            // stable across runs; never uses line numbers
+  detector?: "static" | "llm";    // absent/"static": a packages/core rule. "llm": Approach D (M9)
 }
 ```
 
 ### Rules that shape the design
 
-- **The static core is pure and portable.** `packages/core` is extracted into a standalone tool after the thesis. Rules are pure functions `(AnalysisContext) => Finding[]`: no I/O, no AST access, no database. The analyzer's only input is `{ sourceDir, schemaPath }`, and nothing in it refers to the test applications.
+- **The static core is pure and portable.** `packages/core` is extracted into a standalone tool after the thesis. Rules are pure functions `(AnalysisContext) => Finding[]`: no I/O, no AST access, no database. The analyzer's only input is `{ sourceDir, schemaPath }`, and nothing in it refers to the test applications. File discovery skips test and seed code by universal naming convention (`__tests__`/`*.test.ts`/`*.spec.ts`/`seed.ts`, never a project-specific path), since a finding inside a test fixture is noise, not a production bug.
 - **Python never reimplements static analysis.** It calls the core as a subprocess through [`packages/core/src/cli.ts`](packages/core/src/cli.ts):
   ```bash
   echo '{"command":"parseSchema","schemaPath":"apps/blog/prisma/schema.prisma"}' | node packages/core/dist/cli.js
@@ -147,21 +149,26 @@ services/                 Python 3.12, uv
   analyzers/dataquality/  data-quality profiler: windowed history, referential integrity
   analyzers/anomaly/      interpretable detectors (z-score, IQR, moving average), no fixed thresholds
   analyzers/correlate/    correlation engine: layers' findings -> single scored findings
+  analyzers/llm/          Approach D (M9, RQ7): ORM-agnostic Discoverer/Verifier pipeline, thesis-only
   api/                    collector service (FastAPI) + runtime event storage
   experiments/groundtruth/  manifests, data-quality injection, scorer
   experiments/load/       load harness: fixed sequences, repeatability, collector overhead
   experiments/ablation/   configurations as layer sets, one pipeline, results store, `run` command
   experiments/analysis/   CIs, significance tests, figures -> experiments/results/
   experiments/realworld/  repository selection, batch analysis, labelling worksheet
+  experiments/llm_stability/  M9.4: repeat-run stability of Approach D's findings
+  experiments/llm_accuracy/   M9.5: Approach D vs. A/B/C on Prisma fixtures, plus cross-ORM generalization
   experiments/writeup/    results chapter generator (template + stored results)
-  api/dashboard/          scans, snapshots and read API for the dashboard
+  api/dashboard/          scans, snapshots, triage (status/note) and read API for the dashboard
   api/dashboard/auth/     accounts: scrypt passwords, emailed codes, sessions, mailer
-  api/explain/            AI explanation layer (read-only projection in, two text fields out)
+  api/dashboard/aiscan.py AI scan (Approach D) wired into a live scan; aicache.py: its Postgres result cache
+  api/explain/            AI explanation layer (read-only projection in, four text fields out)
 apps/ecommerce/           test application 1 (Next.js + Prisma + Postgres)
 apps/blog/                test application 2
-apps/dashboard/           Next.js dashboard (M8)
+apps/dashboard/           Next.js dashboard (M8), also runnable in Docker (docs/dashboard-guide.md)
 apps/desktop/             Tauri desktop app: native window that runs the dashboard stack (docs/desktop-guide.md)
 fixtures/                 synthetic inputs for analyzer tests; recorded Prisma SQL
+fixtures/llm/             cross-ORM/cross-language fixtures for Approach D (Drizzle, TypeORM, raw SQL, ...)
 docker/postgres/init/     creates the ecommerce and blog databases
 ```
 
@@ -191,6 +198,18 @@ docker/postgres/init/     creates the ecommerce and blog databases
 | M8.2 | AI explanation layer | done (needs an API key to run) |
 | M8.3 | Results chapter | draft; real-world precision pending labels |
 | M8+ | Dashboard accounts: register, email OTP, sign-in, password reset, per-user isolation | done |
+| M8+ | Dashboard, Dockerized: API container builds `packages/core`, no host Node/pnpm needed to scan | done |
+| M8+ | Scans run in the background with real step-by-step progress (polled, not simulated) | done |
+| M8+ | Finding triage: status (open/in progress/resolved/won't fix) + note, keyed by fingerprint so it survives re-scans | done |
+| M9.0 | Approach D design: RQ7, hypotheses, fingerprint/reproducibility strategy | done ([DESIGN.md](services/analyzers/llm/DESIGN.md)) |
+| M9.1 | `Provider`/`AnthropicProvider`, structured-output contracts, redaction before anything leaves the machine | done |
+| M9.2 | `find_call_sites`: line-based, ORM-agnostic call-site discovery (TS/JS, Python, PHP, Rust, C) | done |
+| M9.3 | Cross-ORM fixtures (Drizzle, TypeORM, raw node-postgres, Supabase, raw SQL) | done |
+| M9.4 | Stability experiment: repeat-run agreement and fingerprint consistency | done (not yet run against a paid provider) |
+| M9.5 | Accuracy experiment: Approach D vs. A/B/C on Prisma fixtures; cross-ORM generalization, reported separately | done (not yet run against a paid provider) |
+| M9.6 | Second provider (DeepSeek), swappable per role (Discoverer/Verifier) | done |
+| M9+ | Open-ended category discovery, usage/cost tracking, result caching + Anthropic prompt caching | done |
+| M9+ | "Run AI scan" in the dashboard: admin-only, opt-in, appends findings to an existing scan, live progress | done |
 
 Static rules implemented in the core:
 
@@ -740,7 +759,10 @@ uv run python -m experiments.realworld labels --worksheet <labelled.csv>   # M6.
 
 ### 15. Dashboard, explanation layer and results chapter (M8)
 
-**Dashboard (M8.1).** Two processes: a host API that runs scans and serves them, and the Next.js app. A step-by-step guide with troubleshooting is in [`docs/dashboard-guide.md`](docs/dashboard-guide.md).
+**Dashboard (M8.1).** Two processes: an API that runs scans and serves them, and the Next.js app. Run the
+API directly on the host, or in Docker (no host Node/pnpm needed — the image builds `packages/core` itself).
+A step-by-step guide with troubleshooting, including the Docker option, is in
+[`docs/dashboard-guide.md`](docs/dashboard-guide.md).
 
 **Desktop app.** The dashboard also runs as a native Tauri app (`pnpm --filter desktop tauri dev`) that starts and stops the stack for you and offers a native folder picker. See [`docs/desktop-guide.md`](docs/desktop-guide.md).
 
@@ -751,22 +773,32 @@ DBINSIGHT_RESULTS_DATABASE_URL=postgresql://dbinsight:dbinsight@localhost:5432/d
 pnpm --filter dashboard dev                              # http://localhost:3003
 ```
 
-Open an application and press **Run scan** (about 10 s: the full hybrid pipeline, every layer, correlated).
-A scan stores its findings plus snapshots of the query analytics, data-quality and schema views, so
-every page describes one scan and the health page trends across scans.
+Or, to run the API in Docker instead of on the host: `docker compose up -d --build api` (see the guide for
+the `.env` keys it reads).
+
+Open an application and press **Run scan**. The scan runs on the API's own background thread and the
+button shows real step-by-step progress as each layer finishes (not a timer or a simulated bar) — the
+response comes back as soon as the layer list is known, and the dashboard polls for the rest. A scan stores
+its findings plus snapshots of the query analytics, data-quality and schema views, so every page describes
+one scan and the health page trends across scans.
 
 - **Accounts**: email and password with an emailed one-time code to verify a new account and to reset a
   forgotten password, session cookies, an account page (profile, password, signed-in devices). The
   built-in apps are open to every signed-in user; a project you scan is private to you, and scanning a
   server folder is administrator-only. The first verified account is the administrator and inherits
   earlier scans. In development, emails land in Mailpit at http://localhost:8025 (in `docker compose`).
-- **Scan a project**: the sidebar button opens a dialog to scan any Prisma project from a Git URL or (administrators) a folder chosen with an in-app folder browser from a local folder or an https Git URL,
-  with the analysis that needs no database (static source, SQL text, declared schema). It warns when the
-  analyzer located no Prisma operations, since zero findings then means nothing. See the guide.
+- **Scan a project**: the sidebar button opens a dialog to scan any Prisma project from a Git URL or
+  (administrators) a local folder, chosen with an in-app folder browser (recent folders, keyboard
+  navigation) or the operating system's own picker in the desktop app — with the analysis that needs no
+  database (static source, SQL text, declared schema). It warns when the analyzer located no Prisma
+  operations, since zero findings then means nothing; for a non-Prisma project it points at Approach D (the
+  AI scan, below) instead of pretending a static result means anything there. See the guide.
 - **Overview**: counts with the change since the previous scan, new and resolved findings, trend, severity mix, findings by rule, layer coverage. A sidebar shows every app and project with a health dot; light and dark themes.
-- **Findings**: filter by severity, confidence, rule and evidence layer. Each finding shows its
-  **evidence chain**: every item labelled with the layer it came from, with the layers that
-  contributed nothing shown greyed out.
+- **Findings**: filter by severity, confidence, rule, evidence layer **and triage status**. Each finding
+  shows its **evidence chain** (every item labelled with the layer it came from, with layers that
+  contributed nothing shown greyed out), and a **status** panel — open / in progress / resolved / won't fix,
+  plus a free-text note — any signed-in viewer can set. Status and note are keyed by the finding's stable
+  `fingerprint`, not its per-scan id, so they survive a re-scan instead of resetting every time.
 - **Query analytics**: most repeated query shape within one request per endpoint, most frequent and slowest shapes.
 - **Data quality**: each column's current value drawn against the range each detector learned from its own history.
 - **Schema divergence**: declared (`schema.prisma`) and actual (database catalog) side by side, never merged.
@@ -776,13 +808,25 @@ every page describes one scan and the health page trends across scans.
 ORM result), runtime (24 executions in one request), SQL (the query shape) and actual schema (the index that makes
 each execution cheap and the cost their number). Then **Query analytics** shows the same endpoint at 24 repeats.
 
-**AI explanation (M8.2).** `services/api/explain/`: a scored finding in, `{explanation, recommendation}` out.
-The layer never holds the finding: it works on a frozen read-only projection (no fingerprint, no path back
-to the finding) and returns a two-field model that rejects any other key, so it cannot change type,
-severity or confidence. A test asserts a finding serialises byte-identically before and after. Results are cached
-by (rule, hash of evidence), invalidated by prompt version and model. Evidence text comes from scanned code, so
-the prompt treats it strictly as data. It needs `ANTHROPIC_API_KEY` and `uv sync --extra explain`; without them the
-dashboard shows the explanation as not configured.
+**AI explanation (M8.2).** `services/api/explain/`: a scored finding in, `{issue, root_cause, impact,
+recommendation}` out. The layer never holds the finding: it works on a frozen read-only projection (no
+fingerprint, no path back to the finding) and returns a four-field model that rejects any other key, so it
+cannot change type, severity or confidence. A test asserts a finding serialises byte-identically before and
+after. Results are cached by (rule, hash of evidence), invalidated by prompt version and model, and saved
+with the finding so a later viewer sees it immediately, free, with no model call. Evidence text comes from
+scanned code, so the prompt treats it strictly as data. It needs `ANTHROPIC_API_KEY` or `DEEPSEEK_API_KEY`
+(Anthropic preferred when both are set) and `uv sync --extra explain`; without either key the dashboard
+shows the explanation as not configured.
+
+**Approach D, live (M9+).** `services/api/dashboard/aiscan.py` wires the LLM-based pipeline (above) into an
+existing scan: "Run AI scan" in the dashboard (admin-only — it costs a real API call per call site, which is
+a cost control, not a security boundary) re-resolves the scan's own source, discovers candidate call sites in
+whatever language/ORM it is, and appends confirmed findings to the scan with a live "N of M call sites
+judged" progress bar. Findings it adds carry `detector: "llm"` and an "AI-detected" badge, are never counted
+as static-rule evidence, and a result is cached by (prompt version, model, role, exact message sent) so
+re-running it on a mostly-unchanged project costs close to nothing. This is the one place in the dashboard
+where static analysis's Prisma-only limit does not apply — it is also the only part of the system where a
+finding is not fully reproducible by construction (see M9.4 above).
 
 **Results chapter (M8.3).**
 
