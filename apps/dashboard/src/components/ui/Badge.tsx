@@ -1,4 +1,4 @@
-import type { Layer, Level } from "@/lib/api";
+import type { FindingStatus, Layer, Level } from "@/lib/api";
 import { layerInfo } from "@/lib/ui";
 
 const pill = "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset";
@@ -64,6 +64,20 @@ export function AiBadge() {
       AI-detected
     </span>
   );
+}
+
+export const STATUS_STYLE: Record<FindingStatus, { label: string; pill: string }> = {
+  open: { label: "Open", pill: "bg-slate-100 text-slate-700 ring-slate-300 dark:bg-slate-500/15 dark:text-slate-300 dark:ring-slate-500/30" },
+  in_progress: { label: "In progress", pill: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/25" },
+  resolved: { label: "Resolved", pill: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/25" },
+  wont_fix: { label: "Won't fix", pill: "bg-slate-100 text-slate-500 ring-slate-200 dark:bg-slate-500/10 dark:text-slate-400 dark:ring-slate-500/20" },
+};
+
+/** A finding sitting at the default "open" state needs no badge cluttering the list. */
+export function StatusBadge({ status }: { status: FindingStatus }) {
+  if (status === "open") return null;
+  const s = STATUS_STYLE[status];
+  return <span className={`${pill} ${s.pill}`}>{s.label}</span>;
 }
 
 export function RuleTag({ rule }: { rule: string }) {

@@ -23,6 +23,8 @@ export interface Evidence {
   data?: Record<string, unknown>;
 }
 
+export type FindingStatus = "open" | "in_progress" | "resolved" | "wont_fix";
+
 export interface Finding {
   finding_id: string;
   rule_id: string;
@@ -40,6 +42,13 @@ export interface Finding {
   // Absent/null: a packages/core rule (static). "llm": Approach D, added to the scan afterward
   // via a deliberate, admin-triggered "Run AI scan" (see AiScan below) — never automatic.
   detector: "llm" | null;
+  // Triage state, keyed by (app, fingerprint) on the server so it survives re-scans: the same
+  // bug keeps its status and note even though every re-scan assigns it a fresh finding_id.
+  status: FindingStatus;
+  note: string | null;
+  status_updated_at: string | null;
+  status_updated_by_name: string | null;
+  status_updated_by_email: string | null;
 }
 
 export interface AiScanSummary {
@@ -85,6 +94,9 @@ export interface ScanSummary {
   status: string;
   layers: string[];
   layer_seconds: Record<string, number>;
+  // Layers finished so far, in order — live while `status` is "running", so a client polling
+  // this endpoint can show real step-by-step progress instead of a blind spinner.
+  progress: { layer: string; seconds: number }[];
   git_commit: string | null;
   git_dirty: boolean | null;
   kind: "app" | "project";
@@ -279,15 +291,5 @@ export async function resolveScan(app: string, scan?: string): Promise<ScanRow |
   const ok = scans.filter((s) => s.status === "ok");
   return (scan ? ok.find((s) => s.scan_id === scan) : ok[0]) ?? null;
 }
-
-/** Scan layer ids (as the scan records them) to the evidence source they produce. */
-export const SCAN_LAYER_TO_SOURCE: Record<string, Layer> = {
-  static_orm: "STATIC_SOURCE",
-  sql: "SQL",
-  declared: "DECLARED_SCHEMA",
-  actual: "ACTUAL_SCHEMA",
-  runtime: "RUNTIME",
-  data: "DATA_QUALITY",
-};
 
 export const isProject = (row: { kind: string }) => row.kind === "project";

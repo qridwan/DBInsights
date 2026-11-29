@@ -1,36 +1,69 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
+import { ScanSteps, useScanProgress } from "@/components/ScanSteps";
 
 export function RunScan({ app, project = false }: { app: string; project?: boolean }) {
   const router = useRouter();
-  const [state, setState] = useState<"idle" | "running" | "error">("idle");
+  const [state, setState] = useState<"idle" | "launching" | "running" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [scanId, setScanId] = useState<string | null>(null);
+  const progress = useScanProgress(state === "running" ? scanId : null);
+
+  useEffect(() => {
+    if (state !== "running" || !scanId) return;
+    if (progress.status === "ok") {
+      setState("idle");
+      router.push(`/${app}?scan=${scanId}`);
+      router.refresh();
+    } else if (progress.status === "failed") {
+      setState("error");
+      setMessage(progress.error ?? "the scan failed");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress.status]);
 
   async function run() {
-    setState("running");
+    setState("launching");
     setMessage("");
     try {
       const response = await fetch(project ? `/api/project/${app}` : `/api/scan/${app}`, { method: "POST" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail ?? "scan failed");
-      setState("idle");
-      router.push(`/${app}?scan=${body.scan_id}`);
-      router.refresh();
+      setScanId(body.scan_id);
+      setState("running");
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : String(error));
     }
   }
 
+  if (state === "launching" || state === "running") {
+    return (
+      <div className="w-64 rounded-xl border border-line bg-surface p-3.5 shadow-card">
+        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink">
+          <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand border-t-transparent" /> Scanning...
+        </div>
+        {progress.layers.length > 0 ? (
+          <ScanSteps layers={progress.layers} progress={progress.progress} />
+        ) : (
+          <div className="space-y-2">
+            <div className="skeleton h-3 w-full" />
+            <div className="skeleton h-3 w-4/5" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center gap-3">
       {state === "error" && <span role="alert" className="max-w-xs truncate text-xs text-red-600 dark:text-red-400" title={message}>{message}</span>}
-      <button onClick={run} disabled={state === "running"} className="inline-flex items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-brand-ink shadow-card hover:opacity-90 disabled:opacity-70">
-        {state === "running" ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="refresh" />}
-        {state === "running" ? (project ? "Scanning..." : "Scanning, about 10 s") : project ? "Scan again" : "Run scan"}
+      <button onClick={run} className="inline-flex items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-brand-ink shadow-card hover:opacity-90">
+        <Icon name="refresh" />
+        {project ? "Scan again" : "Run scan"}
       </button>
     </div>
   );

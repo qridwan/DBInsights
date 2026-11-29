@@ -4,10 +4,34 @@ import { Project, ts } from "ts-morph";
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 // `generated` is where ORM clients are emitted by convention; it is never application code.
-const SKIPPED_DIRECTORIES = new Set(["node_modules", "dist", "build", "out", "coverage", "generated"]);
+// `__tests__`/`__mocks__` and `seed`/`seeds` are universal naming conventions (not specific to any
+// one project) for test and database-seeding code, neither of which is a real request-handling
+// code path — findings inside them are noise, not production bugs.
+const SKIPPED_DIRECTORIES = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  "generated",
+  "__tests__",
+  "__mocks__",
+  "seed",
+  "seeds",
+]);
+// `foo.test.ts`, `foo.spec.tsx`, ...: test files that live alongside the code they test rather
+// than inside a `__tests__` directory.
+const TEST_FILE_PATTERN = /\.(test|spec)\.[cm]?[jt]sx?$/;
+// `seed.ts`, `prisma/seed.ts`, ...: Prisma's own documented seeding convention.
+const SEED_FILE_PATTERN = /^seed\.[cm]?[jt]sx?$/;
 
 function isSourceFile(name: string): boolean {
-  return !name.endsWith(".d.ts") && SOURCE_EXTENSIONS.some((ext) => name.endsWith(ext));
+  return (
+    !name.endsWith(".d.ts") &&
+    SOURCE_EXTENSIONS.some((ext) => name.endsWith(ext)) &&
+    !TEST_FILE_PATTERN.test(name) &&
+    !SEED_FILE_PATTERN.test(name)
+  );
 }
 
 function collectSourceFiles(dir: string, excluded: Set<string>, files: string[]): void {

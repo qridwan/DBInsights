@@ -8,6 +8,29 @@ interface Listing { path: string; parent: string | null; home: string; is_projec
 
 export interface Picked { path: string; isProject: boolean }
 
+const RECENT_KEY = "dbinsight:recentFolders";
+
+function loadRecent(): { path: string; name: string }[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberFolder(path: string) {
+  try {
+    const name = path.split("/").filter(Boolean).pop() ?? path;
+    const existing = loadRecent().filter((r) => r.path !== path);
+    const next = [{ path, name }, ...existing].slice(0, 6);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return [];
+  }
+}
+
 /** Walk the folders of the machine the dashboard API runs on, and choose one. A web page cannot get
  *  a folder's absolute path from the operating system's own file dialog, so the listing comes from
  *  the API (administrators only). */
@@ -18,6 +41,10 @@ export function FolderBrowser({ start, onChoose, onCancel }: { start?: string; o
   const [listing, setListing] = useState<Listing | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [recent, setRecent] = useState<{ path: string; name: string }[]>([]);
+  const [cursor, setCursor] = useState(-1);
+
+  useEffect(() => { setRecent(loadRecent()); }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,6 +72,27 @@ export function FolderBrowser({ start, onChoose, onCancel }: { start?: string; o
   const shown = (listing?.entries ?? []).filter((e) => e.name.toLowerCase().includes(filter.trim().toLowerCase()));
   const folderName = listing ? listing.path.split("/").filter(Boolean).pop() ?? "/" : "";
 
+  useEffect(() => { setCursor(shown.length ? 0 : -1); }, [listing, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function choose() {
+    if (!listing) return;
+    rememberFolder(listing.path);
+    onChoose({ path: listing.path, isProject: listing.is_project });
+  }
+
+  function onFilterKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Escape") { onCancel(); return; }
+    if (e.key === "Backspace" && filter === "" && listing?.parent) { setPath(listing.parent); return; }
+    if (e.key === "ArrowDown") { e.preventDefault(); setCursor((c) => Math.min(c + 1, shown.length - 1)); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); return; }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const entry = shown[cursor];
+      if (entry) setPath(entry.path);
+      else if (shown.length === 0) choose();
+    }
+  }
+
   return (
     <div className="p-6">
       <div className="flex items-start justify-between gap-4">
@@ -68,9 +116,27 @@ export function FolderBrowser({ start, onChoose, onCancel }: { start?: string; o
         </nav>
       </div>
 
+      {recent.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {recent.map((r) => (
+            <button key={r.path} type="button" onClick={() => setPath(r.path)} title={r.path} className="inline-flex items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-xs text-muted hover:bg-line hover:text-ink">
+              <Icon name="clock" className="h-3 w-3" /> {r.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="relative mt-3">
         <Icon name="search" className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-faint" />
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter this folder" aria-label="Filter folders" className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-8 pr-3 text-sm text-ink placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25" />
+        <input
+          autoFocus
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={onFilterKeyDown}
+          placeholder="Filter this folder, or use the arrow keys"
+          aria-label="Filter folders"
+          className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-8 pr-3 text-sm text-ink placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+        />
       </div>
 
       {listing?.is_project && (
@@ -86,9 +152,14 @@ export function FolderBrowser({ start, onChoose, onCancel }: { start?: string; o
           <p className="p-6 text-center text-sm text-muted">{filter ? "No folder matches the filter." : "There are no folders inside this one."}</p>
         ) : (
           <ul className={loading ? "opacity-60" : ""}>
-            {shown.map((e) => (
+            {shown.map((e, i) => (
               <li key={e.path}>
-                <button type="button" onClick={() => setPath(e.path)} className="flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 hover:bg-sunken">
+                <button
+                  type="button"
+                  onClick={() => setPath(e.path)}
+                  onMouseEnter={() => setCursor(i)}
+                  className={`flex w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 ${i === cursor ? "bg-sunken" : "hover:bg-sunken"}`}
+                >
                   <Icon name="folder" className={`h-[18px] w-[18px] shrink-0 ${e.is_project ? "text-brand" : "text-faint"}`} />
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">{e.name}</span>
                   {e.is_project && <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">Prisma project</span>}
@@ -106,7 +177,7 @@ export function FolderBrowser({ start, onChoose, onCancel }: { start?: string; o
         <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} className="accent-[var(--brand)]" /> Show hidden folders</label>
         <div className="flex items-center gap-3">
           <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-sunken">Cancel</button>
-          <button type="button" disabled={!listing || loading || Boolean(error)} onClick={() => listing && onChoose({ path: listing.path, isProject: listing.is_project })} className="max-w-56 truncate rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:opacity-90 disabled:opacity-60">
+          <button type="button" disabled={!listing || loading || Boolean(error)} onClick={choose} className="max-w-56 truncate rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:opacity-90 disabled:opacity-60">
             Choose &ldquo;{folderName}&rdquo;
           </button>
         </div>

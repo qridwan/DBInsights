@@ -1,5 +1,6 @@
 import copy
 import os
+import time
 import uuid
 from datetime import UTC, datetime
 
@@ -29,6 +30,8 @@ def row(fid, rule, severity, confidence, layers, **over):
         "layers": layers,
         "suggested_fix": None,
         "fingerprint": f"fp-{fid}",
+        "status": "open",
+        "note": None,
     }
     base.update(over)
     return base
@@ -53,6 +56,7 @@ class FakeStore:
             "error": None,
             "layers": ["static_orm"],
             "layer_seconds": {"static_orm": 1.0},
+            "progress": [{"layer": "static_orm", "seconds": 1.0}],
             "git_commit": "abc",
             "git_dirty": False,
             "query_analytics": {"statements": 3},
@@ -84,6 +88,14 @@ class FakeStore:
 
     def finding(self, scan_id, finding_id):
         return next((r for r in self.rows if r["finding_id"] == finding_id), None)
+
+    def set_finding_status(self, app, fingerprint, status, note, updated_by):
+        updated_at = datetime.now(UTC)
+        for r in self.rows:
+            if r["fingerprint"] == fingerprint:
+                r["status"] = status
+                r["note"] = note
+        return {"status": status, "note": note, "updated_at": updated_at}
 
 
 @pytest.fixture
@@ -142,6 +154,30 @@ def test_the_summary_carries_counts_and_layer_timings(client):
     summary = client.get(f"/v1/scans/{SCAN}").json()
     assert summary["counts"] == {"high": 1, "medium": 2, "low": 0, "total": 3}
     assert summary["layer_seconds"] == {"static_orm": 1.0}
+    assert summary["progress"] == [{"layer": "static_orm", "seconds": 1.0}]
+
+
+def test_starting_a_scan_returns_as_soon_as_the_scan_row_exists_not_after_it_finishes(
+    client, monkeypatch
+):
+    """The scan itself keeps running on a background thread — this is what lets the frontend
+    poll GET /v1/scans/{id} for live progress instead of blocking on one long request."""
+
+    def fake_run_scan(app_name, store, owner_id, *, scan_id, ready):
+        ready.set()  # only the DB row needs to exist before the HTTP response returns
+        time.sleep(0.05)  # the rest of the "scan" keeps going after that
+        return scan_id
+
+    monkeypatch.setattr(dashboard, "run_scan", fake_run_scan)
+    response = client.post("/v1/apps/ecommerce/scans")
+    assert response.status_code == 201
+    assert "scan_id" in response.json()
+    # the lock was still held by the (still-sleeping) background thread the instant we returned
+    assert not dashboard._scan_lock.acquire(blocking=False)
+    time.sleep(0.1)
+    # ...and is released once that background thread finishes
+    assert dashboard._scan_lock.acquire(blocking=False)
+    dashboard._scan_lock.release()
 
 
 def test_the_explanation_is_unavailable_not_broken_without_either_key(client, monkeypatch):
@@ -235,6 +271,42 @@ def test_the_cached_explanation_route_returns_it_without_another_model_call(clie
     assert response.status_code == 200
     assert response.json()["issue"] == "e"
     assert len(calls) == 1, "peeking at a saved explanation must never call the model again"
+
+
+def test_findings_are_filterable_by_status(client):
+    def ids(query):
+        return [f["finding_id"] for f in client.get(f"/v1/scans/{SCAN}/findings?{query}").json()]
+
+    client.patch(f"/v1/scans/{SCAN}/findings/F002/status", json={"status": "resolved"})
+    assert ids("status=resolved") == ["F002"]
+    assert ids("status=open") == ["F001", "F003"]
+
+
+def test_a_findings_status_and_note_can_be_set_and_persist_across_other_scans_findings(client):
+    response = client.patch(
+        f"/v1/scans/{SCAN}/findings/F001/status",
+        json={"status": "in_progress", "note": "working on it"},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "in_progress"
+    assert response.json()["note"] == "working on it"
+
+    served = client.get(f"/v1/scans/{SCAN}/findings/F001").json()
+    assert served["status"] == "in_progress"
+    assert served["note"] == "working on it"
+
+    # a sibling finding with a different fingerprint is untouched
+    assert client.get(f"/v1/scans/{SCAN}/findings/F002").json()["status"] == "open"
+
+
+def test_an_unknown_status_value_is_rejected(client):
+    response = client.patch(f"/v1/scans/{SCAN}/findings/F001/status", json={"status": "done"})
+    assert response.status_code == 422
+
+
+def test_setting_status_on_an_unknown_finding_is_404(client):
+    response = client.patch(f"/v1/scans/{SCAN}/findings/F999/status", json={"status": "resolved"})
+    assert response.status_code == 404
 
 
 def test_only_one_scan_runs_at_a_time(client):

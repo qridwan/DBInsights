@@ -1,16 +1,18 @@
 import { unstable_rethrow } from "next/navigation";
 import Link from "next/link";
 import { FindingView } from "@/components/FindingView";
-import { AiBadge, ConfidenceMeter, LayerChip, NewBadge, RuleTag, SeverityBadge } from "@/components/ui/Badge";
+import { AiBadge, ConfidenceMeter, LayerChip, NewBadge, RuleTag, SeverityBadge, STATUS_STYLE, StatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ApiProblem, NoScan } from "@/components/ui/State";
 import { Icon } from "@/components/ui/icons";
-import { api, type Finding, type Level } from "@/lib/api";
+import { api, type Finding, type FindingStatus, type Level } from "@/lib/api";
 import { diffFindings, loadScan, type ScanContext } from "@/lib/scans";
 import { LAYERS, RULES } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
-type Search = { scan?: string; severity?: string; confidence?: string; rule?: string; layer?: string; q?: string; only?: string; f?: string };
+type Search = { scan?: string; severity?: string; confidence?: string; rule?: string; layer?: string; status?: string; q?: string; only?: string; f?: string };
+
+const STATUS_OPTIONS = (Object.keys(STATUS_STYLE) as FindingStatus[]).map((value) => ({ value, label: STATUS_STYLE[value].label }));
 
 const STRIPE: Record<Level, string> = { HIGH: "bg-red-500", MEDIUM: "bg-amber-500", LOW: "bg-slate-300 dark:bg-slate-600" };
 
@@ -43,7 +45,7 @@ export default async function Findings({ params, searchParams }: { params: Promi
     ctx = await loadScan(app, sp.scan);
     if (ctx) {
       [all, before] = await Promise.all([
-        api.findings(ctx.scan.scan_id, { severity: sp.severity, confidence: sp.confidence, rule: sp.rule, layer: sp.layer }),
+        api.findings(ctx.scan.scan_id, { severity: sp.severity, confidence: sp.confidence, rule: sp.rule, layer: sp.layer, status: sp.status }),
         ctx.previous ? api.findings(ctx.previous.scan_id) : Promise.resolve(null),
       ]);
     }
@@ -64,7 +66,7 @@ export default async function Findings({ params, searchParams }: { params: Promi
     const query = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => Boolean(e[1]))).toString();
     return `/${app}/findings${query ? `?${query}` : ""}`;
   };
-  const filtered = Boolean(sp.severity || sp.confidence || sp.rule || sp.layer || q || sp.only);
+  const filtered = Boolean(sp.severity || sp.confidence || sp.rule || sp.layer || sp.status || q || sp.only);
   const levels = ["HIGH", "MEDIUM", "LOW"].map((v) => ({ value: v.toLowerCase(), label: v.charAt(0) + v.slice(1).toLowerCase() }));
 
   return (
@@ -74,6 +76,7 @@ export default async function Findings({ params, searchParams }: { params: Promi
         {sp.severity && <input type="hidden" name="severity" value={sp.severity} />}
         {sp.confidence && <input type="hidden" name="confidence" value={sp.confidence} />}
         {sp.layer && <input type="hidden" name="layer" value={sp.layer} />}
+        {sp.status && <input type="hidden" name="status" value={sp.status} />}
         {sp.only && <input type="hidden" name="only" value={sp.only} />}
         <label className="relative">
           <Icon name="search" className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-faint" />
@@ -91,6 +94,12 @@ export default async function Findings({ params, searchParams }: { params: Promi
           <select name="rule" defaultValue={sp.rule ?? ""} className="max-w-48 rounded-lg border border-line-strong bg-surface py-1.5 pl-2 pr-6 text-xs text-ink">
             <option value="">All</option>
             {RULES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-xs font-medium text-muted">Status
+          <select name="status" defaultValue={sp.status ?? ""} className="rounded-lg border border-line-strong bg-surface py-1.5 pl-2 pr-6 text-xs text-ink">
+            <option value="">All</option>
+            {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </label>
         <button className="rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-canvas hover:opacity-90">Apply</button>
@@ -115,6 +124,7 @@ export default async function Findings({ params, searchParams }: { params: Promi
                     <ConfidenceMeter level={f.confidence} showLabel={false} />
                     {added.has(f.fingerprint) && <NewBadge />}
                     {f.detector === "llm" && <AiBadge />}
+                    <StatusBadge status={f.status} />
                     <RuleTag rule={f.rule_id} />
                   </div>
                   <div className="mt-2 text-sm font-medium leading-snug text-ink">{f.title}</div>

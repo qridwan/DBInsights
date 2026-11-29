@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icons";
 import { Markdown } from "@/components/ui/Markdown";
 import { EvidenceChain } from "@/components/EvidenceChain";
 import { Explanation } from "@/components/Explanation";
+import { StatusPicker } from "@/components/StatusPicker";
 import type { Finding, Layer } from "@/lib/api";
 
 /** One finding in full: what it is, the evidence chain behind it, the analyzer's account, the fix. */
@@ -34,6 +35,15 @@ export function FindingView({ finding, scanId, ran, isNew, compact = false }: { 
           )}
         </div>
       </div>
+
+      <StatusPicker
+        scan={scanId}
+        finding={finding.finding_id}
+        status={finding.status}
+        note={finding.note}
+        updatedAt={finding.status_updated_at}
+        updatedByName={finding.status_updated_by_name}
+      />
 
       <Card title="Evidence chain" note="Each item is labelled with the layer it came from.">
         <EvidenceChain evidence={finding.evidence} layers={finding.layers} ran={ran} />

@@ -1,4 +1,5 @@
-import { api, resolveScan, SCAN_LAYER_TO_SOURCE, type Finding, type Layer, type ScanRow, type ScanSummary } from "./api";
+import { api, resolveScan, type Finding, type Layer, type ScanRow, type ScanSummary } from "./api";
+import { SCAN_LAYER_TO_SOURCE } from "./ui";
 
 export interface ScanContext {
   scan: ScanRow;

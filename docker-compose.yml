@@ -103,12 +103,18 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DBINSIGHT_ADMIN_EMAILS: ${DBINSIGHT_ADMIN_EMAILS:-}
+      # "Scan a local folder" needs to read a real folder on the machine running the dashboard,
+      # but the container's own filesystem is empty of it — mounted below at the same absolute
+      # path so paths picked in the browser match paths the container can actually read.
+      DBINSIGHT_BROWSE_HOME: ${HOME}
     ports:
       - "${DASHBOARD_API_PORT:-8710}:8710"
     volumes:
       # Cloned projects (git-URL scans) persist across restarts/rebuilds, the same way they
       # already do on the host at services/experiments/realworld/work/projects.
       - scanned_projects:/repo/services/experiments/realworld/work/projects
+      # Read-only: lets "scan a local folder" see real projects under your home directory.
+      - ${HOME}:${HOME}:ro
     depends_on:
       postgres:
         condition: service_healthy

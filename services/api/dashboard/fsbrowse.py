@@ -8,6 +8,7 @@ Only directory names are listed (never files or their contents), and only admini
 it, the same people who may scan a server folder at all.
 """
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +28,13 @@ def _is_project(folder: Path) -> bool:
 
 
 def browse(path: str | None, show_hidden: bool = False) -> dict[str, Any]:
-    home = Path.home()
+    # In the Dockerized API, the container's own $HOME is empty; DBINSIGHT_BROWSE_HOME is set to
+    # the real host home directory, bind-mounted at the same path (see docker-compose.yml).
+    home = (
+        Path(os.environ["DBINSIGHT_BROWSE_HOME"])
+        if os.environ.get("DBINSIGHT_BROWSE_HOME")
+        else Path.home()
+    )
     if path is not None and "\x00" in path:
         raise BrowseError("that is not a valid path")
     folder = Path(path).expanduser() if path else home

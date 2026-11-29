@@ -12,8 +12,9 @@ finding's type, severity or confidence: findings are served exactly as stored.
 import os
 import shutil
 import threading
+import uuid
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
@@ -125,6 +126,23 @@ def scans(
     return store.scans(_require_app(app_name, store, user), limit, viewer=user["id"])
 
 
+def _run_in_background(target: Any, lock: threading.Lock) -> None:
+    """Runs `target()` (a closure over run_scan/run_project_scan) on its own thread and releases
+    `lock` once it finishes. Any failure is already recorded on the scan row (run_scan/
+    run_project_scan call store.fail() themselves) — there is no HTTP response left to attach it
+    to by the time this runs, so it is only logged, not re-raised."""
+
+    def worker() -> None:
+        try:
+            target()
+        except Exception as error:  # noqa: BLE001 - already persisted via store.fail(); just log it
+            print(f"background scan failed: {type(error).__name__}: {error}")
+        finally:
+            lock.release()
+
+    threading.Thread(target=worker, daemon=True).start()
+
+
 @app.post("/v1/apps/{app_name}/scans", status_code=201)
 def start_scan(app_name: str, store: StoreDep, user: CurrentUser) -> dict[str, Any]:
     if app_name not in APPS:
@@ -133,12 +151,13 @@ def start_scan(app_name: str, store: StoreDep, user: CurrentUser) -> dict[str, A
         )
     if not _scan_lock.acquire(blocking=False):
         raise HTTPException(409, "a scan is already running")
-    try:
-        scan_id = run_scan(app_name, store, user["id"])
-    except Exception as error:
-        raise HTTPException(500, f"scan failed: {type(error).__name__}: {error}") from error
-    finally:
-        _scan_lock.release()
+    scan_id = str(uuid.uuid4())
+    ready = threading.Event()
+    _run_in_background(
+        lambda: run_scan(app_name, store, user["id"], scan_id=scan_id, ready=ready), _scan_lock
+    )
+    if not ready.wait(timeout=10):
+        raise HTTPException(500, "scan did not start in time")
     return {"scan_id": scan_id}
 
 
@@ -169,12 +188,14 @@ def _scan_project(
         raise HTTPException(409, f"'{source.name}' is a built-in app; choose another project name")
     if not _scan_lock.acquire(blocking=False):
         raise HTTPException(409, "a scan is already running")
-    try:
-        scan_id = run_project_scan(source, store, user["id"])
-    except Exception as error:
-        raise HTTPException(500, f"scan failed: {type(error).__name__}: {error}") from error
-    finally:
-        _scan_lock.release()
+    scan_id = str(uuid.uuid4())
+    ready = threading.Event()
+    _run_in_background(
+        lambda: run_project_scan(source, store, user["id"], scan_id=scan_id, ready=ready),
+        _scan_lock,
+    )
+    if not ready.wait(timeout=10):
+        raise HTTPException(500, "scan did not start in time")
     return {"scan_id": scan_id, "app": source.name}
 
 
@@ -244,6 +265,9 @@ def scan_summary(scan_id: str, store: StoreDep, user: CurrentUser) -> dict[str, 
         **{k: scan[k] for k in ("scan_id", "app", "started_at", "finished_at", "status", "error")},
         "layers": scan["layers"],
         "layer_seconds": scan["layer_seconds"],
+        # Live while the scan runs in the background: layers finished so far, in order, so a
+        # polling client can show real step-by-step progress instead of a blind spinner.
+        "progress": scan["progress"],
         "git_commit": scan["git_commit"],
         "git_dirty": scan["git_dirty"],
         "kind": scan["kind"],
@@ -261,6 +285,7 @@ def findings(
     confidence: str | None = None,
     rule: str | None = None,
     layer: str | None = None,
+    status: str | None = None,
 ) -> list[dict[str, Any]]:
     _scan_or_404(store, scan_id, user)
     rows = store.findings(scan_id)
@@ -271,6 +296,7 @@ def findings(
         and (confidence is None or r["confidence"] == confidence.upper())
         and (rule is None or r["rule_id"] == rule)
         and (layer is None or layer.upper() in r["layers"])
+        and (status is None or r["status"] == status)
     ]
 
 
@@ -281,6 +307,29 @@ def finding(scan_id: str, finding_id: str, store: StoreDep, user: CurrentUser) -
     if row is None:
         raise HTTPException(404, "no such finding")
     return row
+
+
+class FindingStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["open", "in_progress", "resolved", "wont_fix"]
+    note: str | None = None
+
+
+@app.patch("/v1/scans/{scan_id}/findings/{finding_id}/status")
+def set_finding_status(
+    scan_id: str, finding_id: str, body: FindingStatusRequest, store: StoreDep, user: CurrentUser
+) -> dict[str, Any]:
+    """Triage state for this finding's `fingerprint`, shared by every scan of this project: any
+    signed-in viewer of the scan may set it, not just administrators — this is day-to-day dev
+    workflow, not a privileged or costed action like the AI scan below."""
+    scan = _scan_or_404(store, scan_id, user)
+    row = store.finding(scan_id, finding_id)
+    if row is None:
+        raise HTTPException(404, "no such finding")
+    return store.set_finding_status(
+        scan["app"], row["fingerprint"], body.status, body.note, user["id"]
+    )
 
 
 def _explainer(request: Request) -> Explainer:

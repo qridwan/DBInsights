@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FolderBrowser, type Picked } from "@/components/FolderBrowser";
+import { ScanSteps, useScanProgress } from "@/components/ScanSteps";
 import { isDesktop, pickFolder } from "@/lib/desktop";
 import { Icon } from "@/components/ui/icons";
 
@@ -19,16 +20,35 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
   const [advanced, setAdvanced] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [state, setState] = useState<"idle" | "running" | "error">("idle");
+  const [state, setState] = useState<"idle" | "launching" | "running" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [result, setResult] = useState<{ scanId: string; app: string } | null>(null);
+  const progress = useScanProgress(state === "running" ? result?.scanId ?? null : null);
 
   useEffect(() => {
-    if (!open) setBrowsing(false);
+    if (!open) {
+      setBrowsing(false);
+      setState("idle");
+      setResult(null);
+    }
     const d = dialog.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+
+  useEffect(() => {
+    if (state !== "running" || !result) return;
+    if (progress.status === "ok") {
+      onClose();
+      router.push(`/${result.app}?scan=${result.scanId}`);
+      router.refresh();
+    } else if (progress.status === "failed") {
+      setState("error");
+      setMessage(progress.error ?? "the scan failed");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress.status]);
 
   /** In the desktop app this is the operating system's own folder dialog; in a browser, the in-app browser. */
   async function browse() {
@@ -44,7 +64,7 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setState("running");
+    setState("launching");
     setMessage("");
     try {
       const response = await fetch("/api/project", {
@@ -58,17 +78,15 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail ?? `HTTP ${response.status}`);
-      setState("idle");
-      onClose();
-      router.push(`/${body.app}?scan=${body.scan_id}`);
-      router.refresh();
+      setResult({ scanId: body.scan_id, app: body.app });
+      setState("running");
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : String(error));
     }
   }
 
-  const busy = state === "running";
+  const busy = state === "launching" || state === "running";
   return (
     <dialog
       ref={dialog}
@@ -134,8 +152,16 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
 
         {state === "error" && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">{message}</p>}
 
+        {state === "running" && progress.layers.length > 0 && (
+          <div className="mt-4 rounded-lg border border-line bg-sunken p-3">
+            <ScanSteps layers={progress.layers} progress={progress.progress} />
+          </div>
+        )}
+
         <div className="mt-6 flex items-center justify-end gap-3">
-          {busy && <span className="mr-auto text-xs text-muted">{mode === "git" ? "Cloning and analyzing. " : "Analyzing. "}A large repository can take a few minutes.</span>}
+          {busy && progress.layers.length === 0 && (
+            <span className="mr-auto text-xs text-muted">{mode === "git" ? "Cloning and analyzing. " : "Analyzing. "}A large repository can take a few minutes.</span>
+          )}
           <button type="button" onClick={onClose} disabled={busy} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-sunken disabled:opacity-50">Cancel</button>
           <button disabled={busy || !origin.trim()} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:opacity-90 disabled:opacity-60">
             {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}

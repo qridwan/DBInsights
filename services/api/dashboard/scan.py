@@ -5,6 +5,7 @@ application. It reuses the ablation providers and the correlation engine, and do
 against ground truth: a dashboard scan has no manifest.
 """
 
+import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
@@ -52,11 +53,20 @@ def run_scan(
     *,
     providers: Mapping[Layer, Provider] | None = None,
     log: Callable[[str], None] = lambda _: None,
+    scan_id: str | None = None,
+    ready: threading.Event | None = None,
 ) -> str:
+    """Runs every layer in order, in the calling thread, blocking until the whole scan finishes.
+
+    `scan_id`/`ready`: a caller that wants to know the scan's id before the scan itself finishes
+    (so it can respond to an HTTP request immediately and let this run on in a background thread)
+    passes its own `scan_id` and a `threading.Event`, set right after `store.start()` — the one
+    point before which the scan row does not exist yet to poll.
+    """
     providers = providers or default_providers()
     config = CONFIGURATIONS[SCAN_CONFIGURATION]
     ctx = context_for(app, 1, SEED)
-    scan_id = str(uuid.uuid4())
+    scan_id = scan_id or str(uuid.uuid4())
     store.start(
         scan_id,
         app,
@@ -64,6 +74,8 @@ def run_scan(
         code_state(),
         owner_id=owner_id,
     )
+    if ready is not None:
+        ready.set()
     try:
         state = PipelineState()
         layer_findings: list[Finding] = []
@@ -75,6 +87,7 @@ def run_scan(
             state.actual = output.actual or state.actual
             layer_findings += output.findings
             seconds[layer.value] = time.perf_counter() - started
+            store.append_scan_progress(scan_id, layer.value, seconds[layer.value])
             log(f"  {layer.value}: {len(output.findings)} findings in {seconds[layer.value]:.1f}s")
 
         correlated = correlate(
@@ -107,6 +120,8 @@ def run_project_scan(
     *,
     providers: Mapping[Layer, Provider] | None = None,
     log: Callable[[str], None] = lambda _: None,
+    scan_id: str | None = None,
+    ready: threading.Event | None = None,
 ) -> str:
     """Approach B on a project we do not run: static ORM, SQL text, and the declared schema.
 
@@ -131,7 +146,7 @@ def run_project_scan(
         baseline_label="",
         window=context_for("ecommerce", 1, SEED).window,
     )
-    scan_id = str(uuid.uuid4())
+    scan_id = scan_id or str(uuid.uuid4())
     store.start(
         scan_id,
         source.name,
@@ -141,6 +156,8 @@ def run_project_scan(
         source=source.as_json(),
         owner_id=owner_id,
     )
+    if ready is not None:
+        ready.set()
     try:
         state = PipelineState()
         found: list[Finding] = []
@@ -151,6 +168,7 @@ def run_project_scan(
             state.declared = output.declared or state.declared
             found += output.findings
             seconds[layer.value] = time.perf_counter() - started
+            store.append_scan_progress(scan_id, layer.value, seconds[layer.value])
             log(f"  {layer.value}: {len(output.findings)} findings in {seconds[layer.value]:.1f}s")
         correlated = correlate(
             found, facts=SchemaFacts(declared=state.declared, actual=None)

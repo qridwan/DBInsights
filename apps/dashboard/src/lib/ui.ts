@@ -13,6 +13,19 @@ export const LAYERS: { id: Layer; label: string; chip: string; dot: string }[] =
 
 export const layerInfo = (id: Layer) => LAYERS.find((l) => l.id === id)!;
 
+/** Scan layer ids (as the scan records them) to the evidence source they produce. Lives here
+ *  (not in ./api) because client components need this as a value, not just a type — ./api also
+ *  carries server-only code (session cookies via next/headers), which must never reach a client
+ *  bundle, including transitively through a module that only wanted this one constant. */
+export const SCAN_LAYER_TO_SOURCE: Record<string, Layer> = {
+  static_orm: "STATIC_SOURCE",
+  sql: "SQL",
+  declared: "DECLARED_SCHEMA",
+  actual: "ACTUAL_SCHEMA",
+  runtime: "RUNTIME",
+  data: "DATA_QUALITY",
+};
+
 export const RULES = [
   "N_PLUS_ONE_IN_LOOP",
   "RUNTIME_N_PLUS_ONE",

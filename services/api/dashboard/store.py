@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS dashboard.scan (
 ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'app';
 ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS source jsonb;
 ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS owner_id uuid;
+-- Layers finished so far, appended to live while a scan runs in the background, so a client
+-- polling GET /v1/scans/{id} can show real step-by-step progress instead of only start/finish.
+ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS progress jsonb NOT NULL DEFAULT '[]'::jsonb;
 CREATE INDEX IF NOT EXISTS scan_owner_idx ON dashboard.scan (owner_id, app, started_at);
 CREATE INDEX IF NOT EXISTS scan_app_started_idx ON dashboard.scan (app, started_at);
 
@@ -59,6 +62,19 @@ ALTER TABLE dashboard.finding ADD COLUMN IF NOT EXISTS detector text;
 -- Deliberately not folded into `layers`, which names the deterministic evidence sources
 -- (STATIC_SOURCE, SQL, DECLARED_SCHEMA, ...) a finding's evidence came from.
 ALTER TABLE dashboard.scan ADD COLUMN IF NOT EXISTS ai_scan jsonb;
+
+-- Triage state for a finding, keyed by (app, fingerprint) rather than (scan_id, finding_id) so it
+-- survives re-scans: the same bug keeps its status and note even though every re-scan assigns it
+-- a fresh finding_id in a fresh scan row.
+CREATE TABLE IF NOT EXISTS dashboard.finding_status (
+  app         text NOT NULL,
+  fingerprint text NOT NULL,
+  status      text NOT NULL CHECK (status IN ('open', 'in_progress', 'resolved', 'wont_fix')),
+  note        text,
+  updated_by  uuid,
+  updated_at  timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (app, fingerprint)
+);
 """
 
 SEVERITY_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
@@ -141,6 +157,13 @@ class ScanStore:
             "UPDATE dashboard.scan SET status = 'failed', error = %s,"
             " finished_at = clock_timestamp() WHERE scan_id = %s",
             (error[:2000], scan_id),
+        )
+
+    def append_scan_progress(self, scan_id: str, layer: str, seconds: float) -> None:
+        """One more layer finished, while the scan is still running in the background."""
+        self.conn.execute(
+            "UPDATE dashboard.scan SET progress = progress || %s::jsonb WHERE scan_id = %s",
+            (_json([{"layer": layer, "seconds": seconds}]), scan_id),
         )
 
     def finish(
@@ -289,13 +312,46 @@ class ScanStore:
         ).fetchone()
         return str(row["scan_id"]) if row else None
 
+    #: Shared by findings()/finding(): the finding row plus its (app, fingerprint)-keyed triage
+    #: state, defaulting status to 'open' for a finding nobody has touched yet.
+    _FINDING_SELECT = """
+        SELECT f.*,
+               coalesce(fs.status, 'open') AS status,
+               fs.note AS note,
+               fs.updated_at AS status_updated_at,
+               u.name AS status_updated_by_name,
+               u.email AS status_updated_by_email
+        FROM dashboard.finding f
+        JOIN dashboard.scan s USING (scan_id)
+        LEFT JOIN dashboard.finding_status fs ON fs.app = s.app AND fs.fingerprint = f.fingerprint
+        LEFT JOIN dashboard.app_user u ON u.user_id = fs.updated_by
+    """
+
     def findings(self, scan_id: str) -> list[dict[str, Any]]:
         return self.conn.execute(
-            "SELECT * FROM dashboard.finding WHERE scan_id = %s ORDER BY finding_id", (scan_id,)
+            f"{self._FINDING_SELECT} WHERE f.scan_id = %s ORDER BY f.finding_id", (scan_id,)
         ).fetchall()
 
     def finding(self, scan_id: str, finding_id: str) -> dict[str, Any] | None:
         return self.conn.execute(
-            "SELECT * FROM dashboard.finding WHERE scan_id = %s AND finding_id = %s",
+            f"{self._FINDING_SELECT} WHERE f.scan_id = %s AND f.finding_id = %s",
             (scan_id, finding_id),
         ).fetchone()
+
+    def set_finding_status(
+        self, app: str, fingerprint: str, status: str, note: str | None, updated_by: str
+    ) -> dict[str, Any]:
+        """Upserts the triage state for every finding with this (app, fingerprint) — the same bug
+        across every scan of this project, past and future, not just the one finding being viewed
+        right now."""
+        row = self.conn.execute(
+            """INSERT INTO dashboard.finding_status (app, fingerprint, status, note, updated_by)
+               VALUES (%s, %s, %s, %s, %s::uuid)
+               ON CONFLICT (app, fingerprint) DO UPDATE SET
+                 status = EXCLUDED.status, note = EXCLUDED.note,
+                 updated_by = EXCLUDED.updated_by, updated_at = clock_timestamp()
+               RETURNING status, note, updated_at""",
+            (app, fingerprint, status, note, updated_by),
+        ).fetchone()
+        assert row is not None
+        return row
