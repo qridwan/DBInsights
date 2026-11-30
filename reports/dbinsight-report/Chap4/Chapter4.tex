@@ -1,0 +1,376 @@
+\chapter{Results and Discussion}
+\label{chap:4}
+
+\section{Overview}
+This chapter reports the experimental outcomes and comparison of the evidence configurations tested on the detection of database performance and data-quality problems in ORM-based applications. Six ablation configurations, namely A, B1, B2, C1, C2 and C3, are included in the results, and these are combined with the sensitivity arm A-log. The chapter introduces the dataset and experimental setup and outlines the evaluation metrics employed to evaluate the detection performance. The performance of the configurations is then presented and analyzed using precision, recall, F1 score, false-positive rate and the recall of each problem type. The contribution of each evidence layer is also assessed through paired comparisons. Finally, the anomaly detectors, the analysis cost, the collector overhead, the real-world validation and the application of the system to further projects are evaluated. The chapter ends with a summary of the important experimental results and a discussion on the comparative performance of the repository-based configurations and the database-based configurations.
+
+\section{Dataset and Experimental Setup}
+The ground truth comprises 46 problems injected into the two test applications, including 30 performance problems, 12 data-quality problems and four schema-divergence problems. The performance problems are located in the application source, whereas the data-quality problems exist only in the stored rows and the schema-divergence problems exist only in the difference between the schema file and the database.
+
+Each of the seven configurations is run 10 times on each application. For a fixed database, source tree and manifest, a configuration finds the same problems on every repetition. Therefore, the repetitions demonstrate the stability of the accuracy and are informative only for timing.
+
+This study uses the manifests as recorded before the experiment. The manifests were not edited after the results were seen. The results of both applications are pooled, and the same evaluation protocol is applied to all configurations.
+
+Two kinds of evidence are reported in this chapter. The controlled experiment measures what each evidence layer contributes when the answer is known, while the real-world validation applies the static analyzer to open-source projects for which no answer is known. This experimental design keeps the two kinds of evidence separate, and they are never combined into one claim.
+
+\section{Evaluation Metrics}
+The evaluated configurations are compared based on precision, recall, F1 score and false-positive rate. Precision is the percentage of scored findings that match a problem in the manifest. Recall is the percentage of the problems in the manifest that are detected. The F1 score is a combined score of precision and recall.
+
+For the reported precision, recall and F1 score, 95\% bootstrap intervals over the 46 problems are used, since the accuracy does not vary between repetitions. Paired comparisons are additionally analyzed because overall accuracy alone does not show which problems a layer adds. Detection latency, CPU time and wall time are also reported for the configurations to provide an indication of computational cost.
+
+\subsection{Results of the Evidence Configurations}
+Table \ref{tab:accuracy} presents the performance of the seven configurations pooled over both applications.
+
+\begin{table}[ht]
+    \centering
+    \caption{Performance of the evidence configurations}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcccccc}
+      \hline
+      \textbf{Config} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1 (\%)} & \textbf{FPR (\%)} & \textbf{Detected} & \textbf{Scored} \\ \hline
+      A     & --    & 0.0  & --   & 0.00 & 0 of 46  & 0  \\ \hline
+      A-log & 20.7  & 13.0 & 16.0 & 6.30 & 6 of 46  & 29 \\ \hline
+      B1    & 100.0 & 26.1 & 41.4 & 0.00 & 12 of 46 & 12 \\ \hline
+      B2    & 100.0 & 37.0 & 54.0 & 0.00 & 17 of 46 & 17 \\ \hline
+      C1    & 100.0 & 45.7 & 62.7 & 0.00 & 21 of 46 & 21 \\ \hline
+      C2    & 100.0 & 45.7 & 62.7 & 0.00 & 21 of 46 & 21 \\ \hline
+      C3    & 94.3  & 71.7 & 81.5 & 0.55 & 33 of 46 & 35 \\ \hline
+    \end{tabular}
+    \label{tab:accuracy}
+\end{table}
+
+Among the configurations, C3 achieves the highest recall of 71.7\% and the highest F1 score of 81.5\%, followed by C1 and C2 with a recall of 45.7\% and B2 with a recall of 37.0\%. Configuration A detects none of the problems.
+
+The difference between B1 and B2 is 10.9 percentage points of recall, while the difference between B2 and C1 is 8.7 percentage points. These results indicate that each added layer, with the exception of the runtime layer, increases the number of detected problems.
+
+C3 obtains a precision of 94.3\%, with two false positives among 35 scored findings. The 95\% interval of its recall is 58.7\% to 84.8\%, that of its precision is 85.7\% to 100.0\%, and that of its F1 score is 71.5\% to 89.3\%. The configurations B1, B2, C1 and C2 obtain a precision of 100\%.
+
+A-log produces the lowest precision among the configurations that report findings, with a precision of 20.7\% and a false-positive rate of 6.30\%. Without the schema or the source context, the SQL analyzer therefore does not judge the captured statements as reliably as the configurations that include the static ORM layer.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=5.6in]{Chap4/accuracy_by_configuration.png}
+    \caption{Precision, recall and F1 score of the configurations.}
+    \label{fig:accuracy}
+\end{figure}
+
+Figure \ref{fig:accuracy} illustrates the precision, recall and F1 score of the configurations with their 95\% bootstrap intervals. The recall increases from B1 to C3, while the precision remains at 100\% until the data-quality layer is enabled.
+
+\subsection{Recall by Problem Type}
+The recall of each configuration on each problem type is presented in Table \ref{tab:types}. These measurements provide an additional comparison of what each layer is able to detect.
+
+\begin{table}[ht]
+    \centering
+    \caption{Recall (\%) of the configurations by problem type}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{p{4.4cm}cccccccc}
+      \hline
+      \textbf{Problem type} & \textbf{No.} & \textbf{A} & \textbf{A-log} & \textbf{B1} & \textbf{B2} & \textbf{C1} & \textbf{C2} & \textbf{C3} \\ \hline
+      N+1 query                   & 6 & 0 & 0   & 100 & 100 & 100 & 100 & 100 \\ \hline
+      Unpaginated query           & 6 & 0 & 100 & 100 & 100 & 100 & 100 & 100 \\ \hline
+      Missing index               & 6 & 0 & 0   & 0   & 83  & 83  & 83  & 83  \\ \hline
+      Excessive relation loading  & 6 & 0 & 0   & 0   & 0   & 0   & 0   & 0   \\ \hline
+      Repeated identical query    & 6 & 0 & 0   & 0   & 0   & 0   & 0   & 0   \\ \hline
+      Index not declared          & 2 & 0 & 0   & 0   & 0   & 100 & 100 & 100 \\ \hline
+      Declared index not applied  & 2 & 0 & 0   & 0   & 0   & 100 & 100 & 100 \\ \hline
+      NULL spike                  & 3 & 0 & 0   & 0   & 0   & 0   & 0   & 100 \\ \hline
+      Duplicate spike             & 3 & 0 & 0   & 0   & 0   & 0   & 0   & 100 \\ \hline
+      Distribution shift          & 3 & 0 & 0   & 0   & 0   & 0   & 0   & 100 \\ \hline
+      Orphaned foreign key        & 3 & 0 & 0   & 0   & 0   & 0   & 0   & 100 \\ \hline
+    \end{tabular}
+    \label{tab:types}
+\end{table}
+
+C3 detects every problem of eight of the eleven problem types and five of the six missing-index problems. The data-quality types are detected only once the data-quality layer is enabled, and the schema-divergence types are detected only once the actual schema is enabled.
+
+Excessive relation loading and repeated identical query are missed by every configuration, with a recall of 0\% on six problems each. The framework has no rule for these two types, so this result represents a coverage gap rather than a near miss. One missing-index problem is also missed by every configuration, which is caused by a known limitation of the analyzer in handling a shorthand form of the filter.
+
+The precision of C3 below 100\% is caused by one problem type. The duplicate-spike type has two false positives, both of which are duplicate-rate findings on columns of the blog application that the manifest does not label. Since the manifest was not edited after the results were seen, both are counted as false positives.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=5.6in]{Chap4/recall_by_problem_type.png}
+    \caption{Recall of the configurations by problem type.}
+    \label{fig:recalltype}
+\end{figure}
+
+Figure \ref{fig:recalltype} presents the recall of the configurations by problem type, which shows the layer at which each problem type first becomes detectable.
+
+\subsection{Paired Comparison Analysis}
+Figure \ref{fig:paired} presents the number of problems detected by only one of the two configurations in each named comparison.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=4.8in]{Chap4/paired_detection.png}
+    \caption{Problems detected by only one configuration in each comparison.}
+    \label{fig:paired}
+\end{figure}
+
+The paired comparisons show that an added layer never loses a problem that the smaller configuration detected. In every comparison the number of problems detected only by the smaller configuration is zero.
+
+The comparison of A with C3 is the largest, with 33 problems detected only by C3. The comparison of C1 with C2 shows no difference in either direction. The comparisons of B1 with B2 and of B2 with C1 show five and four problems, respectively, which are too few for the exact test to reach significance.
+
+\section{Results of ORM-Aware Source Analysis}
+Configuration A operates on the SQL text in the repository and detects none of the 46 problems. Configuration B1 adds the static ORM layer and detects 12 problems, with a precision of 100\% and a recall of 26.1\%. The 95\% interval of the recall is 13.0\% to 39.1\%.
+
+Paired on the same problems, B1 detects 12 problems that A misses and A detects none that B1 misses. The exact McNemar test gives a p-value of $4.9 \times 10^{-4}$. All 12 problems are N+1 queries and unpaginated queries, which are visible in the source through the interface of the ORM and are not visible as SQL text.
+
+However, this comparison is close to definitional. Prisma builds its SQL at run time, so SQL analysis of the repository finds almost nothing to analyse. To avoid an unfair baseline, the sensitivity arm A-log gives the SQL analyzer the statements that the application actually issued. A-log detects six problems with a precision of 20.7\%.
+
+The hybrid configuration C3 still detects 27 problems that A-log misses and loses none. The difference in recall between the two is:
+\[
+71.7\% - 13.0\% = 58.7\%
+\]
+
+This result suggests that ORM-aware source analysis detects problems that SQL analysis alone misses, although a part of the difference is a property of the baseline, which cannot observe the ORM.
+
+\section{Results of the Schema Layers}
+The declared schema and the actual schema are evaluated as two separate sources of evidence. As described in Chapter 3, four divergences are injected, two in each direction.
+
+\subsection{Declared Schema}
+Adding the declared schema to the static ORM layer, which is the step from B1 to B2, raises the number of detected problems from 12 to 17. B2 detects five problems that B1 misses and loses none. All five are missing-index problems, which need the declared schema to judge.
+
+The recall difference is 10.9 percentage points, with a 95\% interval of 2.2 to 21.7. The exact McNemar test gives a p-value of 0.062 and a Holm-corrected p-value of 0.188, which is not significant. With only five discordant problems the test has little power, although the direction is consistent.
+
+Configuration B2 needs no database connection. It therefore detects 17 of the 46 problems with a precision of 100\% from the source repository alone.
+
+\subsection{Actual Schema}
+Adding the actual schema, which is the step from B2 to C1, raises the number of detected problems from 17 to 21. C1 detects four problems that B2 misses and loses none. These are exactly the four schema-divergence problems.
+
+The recall difference is 8.7 percentage points, with a 95\% interval of 2.2 to 17.4. The exact McNemar test gives a p-value of 0.125 and a Holm-corrected p-value of 0.250, which is not significant. With four discordant problems the exact test cannot produce a p-value below 0.0625, so the test cannot declare significance whatever the effect.
+
+\subsection{Index Findings Without a Database}
+Table \ref{tab:h5} presents the index problems that are obtainable with a database connection and the share of them that is also obtainable from the source and the declared schema alone.
+
+\begin{table}[ht]
+    \centering
+    \caption{Index problems obtainable with and without a database connection}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcc}
+      \hline
+      \textbf{Problem type} & \textbf{With database} & \textbf{Declared schema alone} \\ \hline
+      Missing index              & 5 & 5 \\ \hline
+      Index not declared         & 2 & 0 \\ \hline
+      Declared index not applied & 2 & 0 \\ \hline
+      Total                      & 9 & 5 \\ \hline
+    \end{tabular}
+    \label{tab:h5}
+\end{table}
+
+Of the nine index problems obtainable with the database, five are also obtainable without it, which is a share of 55.6\% with a 95\% Wilson interval of 26.7\% to 81.1\%. The declared schema by itself carries the missing-index findings, while a database connection adds exactly the divergence findings.
+
+This share is a property of the benchmark. Its denominator is fixed by how many problems of each kind were injected, so it is not an estimate of how often real projects diverge. In the controlled applications no finding derived from the declared schema alone was a false positive because of divergence.
+
+\section{Results of the Runtime Layer}
+The runtime layer is evaluated through the step from C1 to C2, in which runtime query capture is added to all the layers before it.
+
+The number of problems gained by the runtime layer is zero, and the number lost is zero. The precision and the recall are identical in C1 and C2, at 100\% and 45.7\%, and the exact McNemar test gives a p-value of 1.000. Over the 21 problems that both configurations detect, the mean confidence of the matching finding is 2.86 on a scale of 1 to 3 in both configurations.
+
+The runtime layer increases the cost of the analysis. The CPU time of a run rises from 4.44 to 4.71 seconds, and the wall time rises from 2.50 to 9.80 seconds because runtime capture requires real traffic to be driven through the application. The difference in CPU time is significant under the Wilcoxon signed-rank test, with a p-value of $5.7 \times 10^{-6}$ and a Cliff's delta of 0.70.
+
+This result contradicts the expectation that runtime evidence strengthens the findings of static analysis. The runtime layer has a single rule, which detects the N+1 problem. It fires on the problems that static analysis already detects, so it corroborates them rather than adding new ones. The two problem types that only runtime behaviour could reveal have no runtime rule.
+
+Nevertheless, the result does not show that runtime evidence cannot help. The runtime evidence appears in the evidence chain of each finding that it corroborates, which is a qualitative benefit that the recall and confidence measures do not capture.
+
+\section{Results of the Data-Quality Layer}
+The data-quality layer combines the profiler, the three anomaly detectors and the referential-integrity check. It is evaluated through the step from C2 to C3.
+
+Adding the data-quality layer raises the recall from 45.7\% to 71.7\%. Every injected NULL spike, duplicate spike, distribution shift and orphaned foreign key is detected, with a recall of 100\% on three problems of each type. The layer also introduces the two duplicate-spike false positives described above.
+
+\subsection{False Alarms on Clean History}
+The false alarms of the detectors are measured by a walk-forward backtest on history that is known to be clean. Each window is judged only against the windows before it, so every alarm on this history is a false alarm. Table \ref{tab:backtest} presents the alarms of each detector and of the majority vote.
+
+\begin{table}[ht]
+    \centering
+    \caption{False alarms on clean history over 515 evaluations}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lc}
+      \hline
+      \textbf{Detector} & \textbf{Increase alarms} \\ \hline
+      Z-score         & 5  \\ \hline
+      IQR             & 13 \\ \hline
+      Moving average  & 4  \\ \hline
+      Majority vote   & 5  \\ \hline
+    \end{tabular}
+    \label{tab:backtest}
+\end{table}
+
+The majority vote raises five alarms in 515 evaluations, which is a rate of 1.0\%. Three of the alarms occur in 294 evaluations of the e-commerce application and two in 221 evaluations of the blog application. The IQR detector is the noisiest of the three, and the vote suppresses a part of its alarms.
+
+These results indicate that ranges learned from the history of each column detect all the injected data-quality changes without a fixed threshold, at a low false-alarm rate on clean history. However, the injected changes are large, and the sensitivity of the detectors to small changes was not measured. No statistical detector is applied to query behaviour, so that half of RQ4 is not measured in this study.
+
+\section{Analysis Cost}
+The detection latency, CPU time and wall time of the configurations are presented in Table \ref{tab:cost}. The values are means over the repetitions.
+
+\begin{table}[ht]
+    \centering
+    \caption{Detection latency and analysis overhead of the configurations}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lccc}
+      \hline
+      \textbf{Config} & \textbf{Time to first detection (s)} & \textbf{CPU time (s)} & \textbf{Wall time (s)} \\ \hline
+      A     & --   & 0.01 & 0.01 \\ \hline
+      A-log & 3.69 & 0.53 & 7.39 \\ \hline
+      B1    & 1.06 & 3.94 & 2.14 \\ \hline
+      B2    & 1.02 & 4.39 & 2.44 \\ \hline
+      C1    & 1.06 & 4.44 & 2.50 \\ \hline
+      C2    & 1.05 & 4.71 & 9.80 \\ \hline
+      C3    & 2.36 & 4.82 & 9.82 \\ \hline
+    \end{tabular}
+    \label{tab:cost}
+\end{table}
+
+Configuration B2 requires 4.39 seconds of CPU time and 2.44 seconds of wall time, and needs no database connection. C3 requires 4.82 seconds of CPU time and 9.82 seconds of wall time. Configuration A requires only 0.01 seconds, but it detects nothing.
+
+The wall time rises mainly at the step from C1 to C2, from 2.50 to 9.80 seconds, while the accuracy does not change. The step from C2 to C3 adds little cost, at 0.11 seconds of CPU time, while raising the recall by 26.0 percentage points. These results indicate that detection performance and analysis cost should be considered together when selecting a configuration.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=5.8in]{Chap4/latency_and_overhead.png}
+    \caption{Detection latency and analysis overhead of the configurations.}
+    \label{fig:cost}
+\end{figure}
+
+Figure \ref{fig:cost} illustrates the detection latency and the CPU time of the configurations. Overall, B2 provides the most favourable balance between detection performance and cost among the configurations that need no database, while C3 provides the highest detection performance.
+
+\subsection{Collector Overhead}
+The overhead of the runtime collector on the applications is presented in Table \ref{tab:overhead}. Every stored session with at least ten repetitions is reported, because the measured overhead varies between sessions.
+
+\begin{table}[ht]
+    \centering
+    \caption{Overhead of the runtime collector on request latency}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcccc}
+      \hline
+      \textbf{Application} & \textbf{Overhead (ms)} & \textbf{Overhead (\%)} & \textbf{Median on (ms)} & \textbf{Median off (ms)} \\ \hline
+      E-commerce & 0.38 & 9.8  & 4.23 & 3.85 \\ \hline
+      Blog       & 0.18 & 4.6  & 4.19 & 4.00 \\ \hline
+      E-commerce & 0.57 & 16.4 & 4.07 & 3.50 \\ \hline
+      Blog       & 0.26 & 7.3  & 3.81 & 3.55 \\ \hline
+      E-commerce & 0.45 & 13.2 & 3.86 & 3.41 \\ \hline
+    \end{tabular}
+    \label{tab:overhead}
+\end{table}
+
+Across the sessions, the collector adds 0.38 to 0.57 ms to the median request of the e-commerce application and 0.18 to 0.26 ms to that of the blog application. The collector therefore adds a fraction of a millisecond to a median request of about four milliseconds.
+
+The requests in this measurement are small and are issued by a fixed load script against a local database. The overhead ratio would therefore be different for slower queries.
+
+\section{Real-World Validation}
+The static analyzer is also applied to open-source Prisma projects that were not written for this study. The repositories were selected by a protocol written before searching and applied by code, without regard to what the analyzer finds.
+
+The pool of TypeScript repositories carrying the Prisma topic contained 2,496 entries. Evaluated in a seeded random order, 104 repositories were examined, 40 met all criteria, and the first 30 form the study set. All 30 repositories were analyzed without failure and produced 1,221 findings, as presented in Table \ref{tab:realworld}. Eight repositories produced no finding.
+
+\begin{table}[ht]
+    \centering
+    \caption{Findings of the static analyzer on 30 open-source repositories}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lc}
+      \hline
+      \textbf{Rule} & \textbf{Findings} \\ \hline
+      Missing pagination                 & 720 \\ \hline
+      N+1 query in a loop                & 249 \\ \hline
+      Missing index on a filtered field  & 154 \\ \hline
+      Sequential independent awaits      & 49  \\ \hline
+      Unbounded mutation                 & 49  \\ \hline
+      Total                              & 1,221 \\ \hline
+    \end{tabular}
+    \label{tab:realworld}
+\end{table}
+
+These findings have not yet been labelled. Therefore, no real-world precision is reported in this study, and the counts in Table \ref{tab:realworld} make no claim about how many of the findings are correct.
+
+The validation also shows a coverage gap. In five repositories the analyzer located no Prisma operation at all, although a text search finds ten or more calls that resemble Prisma operations in four of them. The causes observed in these projects include a client imported from a workspace package that cannot be resolved without installed dependencies, a service class that extends the Prisma client, and a client wrapped in a factory. Zero findings therefore does not indicate clean code.
+
+\subsection{Application to Further Projects}
+In addition to the open-source study set, the implemented system was used through its dashboard to scan six further real projects, three from a local folder and three from a Git address. These projects were analyzed with the repository-based layers only, since no running database of the projects was available. Figure \ref{fig:snapprojects} shows the overview of the dashboard, which lists the two test applications and the six scanned projects.
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=5.2in]{Snaps/projects_home.png}
+    \caption{Dashboard overview listing the test applications and the scanned projects.}
+    \label{fig:snapprojects}
+\end{figure}
+
+Table \ref{tab:projects} presents the findings of the latest scan of each project.
+
+\begin{table}[ht]
+    \centering
+    \caption{Findings of the latest scan of six further projects}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcccc}
+      \hline
+      \textbf{Project} & \textbf{Source} & \textbf{Deterministic} & \textbf{AI-detected} & \textbf{High severity} \\ \hline
+      pet-hotel-backend        & Local folder & 556 & --  & 184 \\ \hline
+      khatavai-app             & Local folder & 393 & --  & 131 \\ \hline
+      qridwan-brotherhoodfc.bd & Git address  & 66  & --  & 31  \\ \hline
+      qridwan-dbinsights       & Git address  & 3   & 30  & 20  \\ \hline
+      veolms-veolms            & Git address  & 3   & 30  & 21  \\ \hline
+      bloodlagbe               & Local folder & 2   & 12  & 4   \\ \hline
+      Total                    &              & 1,023 & 72 & 391 \\ \hline
+    \end{tabular}
+    \label{tab:projects}
+\end{table}
+
+The six scans produced 1,095 findings, of which 1,023 came from the deterministic layers and 72 from the AI scan. The AI scan was run on three of the projects, and it judged 50 call sites in each. In these three projects the deterministic layers reported only two or three findings, while the AI scan added 12 to 30 findings.
+
+Figure \ref{fig:snapproject} shows the overview of the largest of these projects. Its latest scan reports 556 findings, of which 184 have a high severity, and 194 findings fewer than its previous scan. Most of its findings are supported by the static source layer, while the layers that need a database were not run for this scan.
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=5.2in]{Snaps/project_overview.png}
+    \caption{Overview of a scan of a real project analyzed without a database.}
+    \label{fig:snapproject}
+\end{figure}
+
+These results indicate that the system can be applied to real projects beyond the two test applications. However, these projects have no ground truth, and their findings have not been labelled. Therefore, the counts in Table \ref{tab:projects} show that the system is applicable to real code, and they make no claim about how many of the findings are correct.
+
+\section{Overall Comparison}
+The overall results of the study with respect to its hypotheses are summarized in Table \ref{tab:hypotheses}. The comparison considers the configurations involved and the resulting outcome.
+
+\begin{table}[ht]
+    \centering
+    \caption{Overall outcome of the hypotheses}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{p{6.2cm}p{2.2cm}p{5cm}}
+      \hline
+      \textbf{Hypothesis} & \textbf{Comparison} & \textbf{Outcome} \\ \hline
+      Hybrid analysis detects a broader range of problems than SQL analysis alone & A vs C3 & Supported: 33 gained, 0 lost \\ \hline
+      ORM-aware analysis improves detection of application-level anti-patterns & A vs B1 & Supported: 12 gained, 0 lost \\ \hline
+      Runtime analysis provides stronger evidence than static analysis alone & C1 vs C2 & Contradicted: 0 gained, no change in confidence \\ \hline
+      Anomaly detection identifies meaningful changes & C2 vs C3 & Supported for data characteristics only \\ \hline
+      A substantial share of index findings needs no database & B1 vs B2 & Consistent but underpowered: share of 55.6\% \\ \hline
+    \end{tabular}
+    \label{tab:hypotheses}
+\end{table}
+
+The overall comparison shows that C3 achieves the highest recall among all evaluated configurations, with a recall of 71.7\% and a precision of 94.3\%. Therefore, C3 is the best-performing configuration in this study. The comparison of A with C3 gives a Holm-corrected p-value of $9.3 \times 10^{-10}$.
+
+Among the configurations that need no database connection, B2 achieves the highest recall at 37.0\%, with a precision of 100\%. The difference between the full hybrid and the best repository-based configuration is:
+\[
+71.7\% - 37.0\% = 34.7\%
+\]
+
+Therefore, the database-based layers achieve higher overall recall than the repository-based layers, while the repository-based layers remain free of false positives in this experiment.
+
+These results show that a greater number of evidence layers does not necessarily result in higher detection performance. The runtime layer increased the cost without improving accuracy, while the data-quality layer provided the largest single increase in recall. The results describe layers of the same framework, and no existing tool was executed for comparison.
+
+The LLM-based detection approach is implemented and connected to the dashboard, but its stability and accuracy experiments have not yet been run. The AI-detected findings shown in Chapter 3 come from an individual scan and are not scored against the ground truth. Therefore, no result of that approach is reported in this chapter.
+
+\section{Chapter Summary}
+This chapter presented the experimental results of six ablation configurations and one sensitivity arm for detecting database problems in ORM-based applications.
+
+Among the configurations, the full hybrid C3 achieved the highest recall of 71.7\%, with a precision of 94.3\% and an F1 score of 81.5\%, while C1 and C2, B2, and B1 achieved a recall of 45.7\%, 37.0\%, and 26.1\%, respectively. Static SQL analysis alone detected none of the problems.
+
+For the evidence that needs no database connection, B2 detected 17 of the 46 problems with a precision of 100\%. The actual schema added the four schema-divergence problems, and the data-quality layer added the 12 data-quality problems. The runtime layer therefore provided no improvement in this experiment.
+
+Overall, the results show that correlating evidence from several layers detected more of the injected problems than any single layer, with few false positives, while two problem types remained undetected by every configuration. These findings provide the basis for the conclusions, limitations, and future work presented in the following chapter.

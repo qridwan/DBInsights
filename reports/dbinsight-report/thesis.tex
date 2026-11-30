@@ -1,0 +1,227 @@
+\documentclass[reqno,12pt,oneside]{report} % right-side equation numbering, 12 point font, print one-sided
+
+\usepackage{rac}         % IIT, JU project report style file
+\usepackage[intlimits]{amsmath}
+\usepackage{amsxtra}
+
+\usepackage{amsthm}
+\usepackage{amssymb}
+\usepackage{graphicx}
+
+\usepackage{rotating}
+\usepackage{color}
+\usepackage{xspace}
+\usepackage{mdframed}
+\usepackage{epsfig}
+\usepackage{subfigure}
+\usepackage{multirow}
+
+\usepackage{verbatim}
+\usepackage[numbers]{natbib}
+\usepackage{acronym}
+\usepackage{booktabs}
+\newcommand{\tabitem}{~~\llap{\textbullet}~~}
+\usepackage{indentfirst}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{algpseudocode}
+\usepackage{ifthen}
+
+\usepackage[intoc]{nomencl}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows}
+
+\usepackage{url}
+\usepackage{algorithm,algpseudocode}
+\usepackage{longtable}   % the multi-page table of reviewed studies in Chapter II
+
+\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm,text centered, draw=black, fill=red!30]
+\tikzstyle{io} = [trapezium, trapezium left angle=70, trapezium right angle=110, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=blue!30]
+\tikzstyle{process} = [rectangle, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=orange!30]
+\tikzstyle{decision} = [diamond, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!30]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+
+\usepackage[nottoc,notlof,notlot]{tocbibind}
+\renewcommand\bibname{References}
+
+\makenomenclature
+\onehalfspacing %for 1.5 spacing
+\newcommand{\sun}{\ensuremath{\odot}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{question}[theorem]{Question}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{assumption}[theorem]{Assumption}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{notation}[theorem]{Notation}
+\newtheorem{condition}[theorem]{Condition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{introduction}[theorem]{Introduction}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\numberwithin{theorem}{chapter}
+
+% If printing two-sided, this makes sure that any blank page at the
+% end of a chapter will not have a page number.
+\makeatletter
+\def\cleardoublepage{\clearpage\if@twoside \ifodd\c@page\else
+\hbox{}
+\thispagestyle{empty}
+\newpage
+\if@twocolumn\hbox{}\newpage\fi\fi\fi}
+\makeatother
+
+\newcommand{\todo}[1]{\vspace{5 mm}\par \noindent
+\marginpar{\textsc{To Do}}
+\framebox{\begin{minipage}[c]{0.95 \textwidth}
+\tt\begin{center} #1 \end{center}\end{minipage}}\vspace{5 mm}\par}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PROJECT DETAILS -- edit these seven lines only. They are used on the title
+% page, the declaration and the certificate.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\ProjectTitle}{DBInsight: A Hybrid Static and Runtime Analysis Framework for Detecting Database Performance and Data-Quality Problems in ORM-Based Applications}
+\newcommand{\StudentName}{Mohammad Ridwanul Alam}
+\newcommand{\StudentRoll}{253038}
+\newcommand{\StudentSession}{Fall 2025}
+\newcommand{\SupervisorName}{Mehrin Anannya}
+\newcommand{\SupervisorDesignation}{Assistant Professor}
+\newcommand{\SubmissionDate}{December 2026}          % <-- month and year of submission
+\newcommand{\AcceptanceDate}{18th December 2026}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Typewriter name for identifiers and file names.
+\newcommand{\rid}[1]{\texttt{#1}}
+
+\begin{document}
+
+\titlepage{\ProjectTitle}{\StudentRoll}{Professional Masters in Information Technology}
+{Information Technology}{\SubmissionDate}
+{\SupervisorName \\ \SupervisorDesignation}
+
+\initializefrontsections
+
+\makeatletter
+\if@twoside \setcounter{page}{4} \else \setcounter{page}{1} \fi
+\makeatother
+
+%Declaration page
+\startdeclarationpage
+\input{FrontMatter/declaration}
+\label{declaration}
+
+%Certificate page
+\startcertificatepage
+\input{FrontMatter/certificate}
+\label{Certificate}
+
+%Acknowledgements page
+\startacknowledgementspage
+\input{FrontMatter/Acknowledgements}
+\label{Acknowledgements}
+
+%Abstract page
+\startabstractpage
+\input{Abstract/Abstract}
+\label{Abstract}
+
+% List of Abbreviation
+\listofabbreviations
+
+\section*{
+\begin{center}
+  LIST OF ABBREVIATIONS
+\end{center}
+}
+
+\begin{tabular}{p{2.5cm}p{10cm}}
+\textbf{AI}    & Artificial Intelligence \\
+\textbf{API}   & Application Programming Interface \\
+\textbf{AST}   & Abstract Syntax Tree \\
+\textbf{CI}    & Confidence Interval \\
+\textbf{CLI}   & Command-Line Interface \\
+\textbf{CPU}   & Central Processing Unit \\
+\textbf{DBMS}  & Database Management System \\
+\textbf{FK}    & Foreign Key \\
+\textbf{FN}    & False Negative \\
+\textbf{FP}    & False Positive \\
+\textbf{FPR}   & False-Positive Rate \\
+\textbf{HTTP}  & Hypertext Transfer Protocol \\
+\textbf{IIT}   & Institute of Information Technology \\
+\textbf{IQR}   & Interquartile Range \\
+\textbf{JSON}  & JavaScript Object Notation \\
+\textbf{JU}    & Jahangirnagar University \\
+\textbf{LLM}   & Large Language Model \\
+\textbf{ORM}   & Object-Relational Mapping \\
+\textbf{RQ}    & Research Question \\
+\textbf{SQL}   & Structured Query Language \\
+\textbf{TP}    & True Positive \\
+\textbf{TV}    & Total Variation \\
+\end{tabular}
+
+% List of Notation
+\listofnotations
+\section*{
+\begin{center}
+ LIST OF NOTATIONS
+\end{center}
+}
+
+\begin{tabular}{p{2.5cm}p{10cm}}
+$x$            & Observed value of a data-quality metric in the current window\\
+$x_1,\dots,x_n$ & History of a metric over the $n$ earlier windows\\
+$\mu$          & Mean of the history of a metric\\
+$\sigma$       & Sample standard deviation of the history of a metric\\
+$k$            & Width multiplier of the z-score and moving-average ranges\\
+$m$            & Multiplier of Tukey's fences\\
+$Q_1$, $Q_3$   & First and third quartiles of the history of a metric\\
+$w$            & Length of the moving window\\
+$d_{TV}$       & Total-variation distance between two category distributions\\
+$p_c$, $q_c$   & Share of category $c$ in the current window and in the baseline\\
+$w_i$          & Weight of the $i$-th evidence item, in nats of log-odds\\
+$L(h)$         & Total log-odds of hypothesis $h$\\
+$P(h)$         & Posterior belief in hypothesis $h$\\
+$P$            & Precision\\
+$R$            & Recall\\
+$F_1$          & F1 score\\
+$N$            & Size of the negative universe of a problem type\\
+$b$, $c$       & Discordant problem counts of the exact McNemar test\\
+$\delta$       & Cliff's delta effect size\\
+\end{tabular}
+
+\listoffigures
+\listoftables
+\tableofcontents
+
+\printnomenclature[1.5cm]
+
+%%%%--------------------------------------------------------------------------------
+\startthechapters
+
+ \label{chap:Intro}
+ \input{Chap1/Chapter1}
+
+ \input{Chap2/Chapter2}
+
+ \input{Chap3/Chapter3}
+
+ \input{Chap4/Chapter4}
+
+ \input{Chap5/Chapter5}
+
+\bibliographystyle{ieeetr}
+\bibliography{bibfile}
+
+\end{document}
