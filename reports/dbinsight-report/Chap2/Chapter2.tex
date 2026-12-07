@@ -9,7 +9,7 @@ This chapter reviews representative work from both lines, together with work on 
 \section{Related Work}
 Chen et al. \cite{chen2014detecting}, investigated performance anti-patterns in applications developed using ORM frameworks. Their framework detected patterns such as excessive data retrieval and one-by-one processing through static analysis of Java applications, and ranked the detected instances by their performance impact. The findings demonstrated that ORM anti-patterns are common in practice and that removing them can improve response time considerably.
 
-Chen et al. \cite{chen2016finding}, extended this line of work by examining redundant data access in ORM-based applications. Their approach combined static analysis with execution traces to locate data that was retrieved or updated but never used, and evaluated the performance impact of each instance. The study highlighted the value of using run-time information together with source analysis.
+Chen et al. \cite{chen2016finding}, extended this line of work by examining redundant data access in ORM-based applications. Their approach combined static analysis with execution traces to locate data that was retrieved or updated but never used, and evaluated the performance impact of each instance. The study showed the benefit of combining run-time information with source analysis.
 
 Yang et al. \cite{yang2018hownot}, conducted an empirical study of performance bugs in 12 open-source Ruby on Rails applications. Their results showed that many performance issues arise from inefficient use of the ORM interface, including unnecessary computation, inefficient data access and unbounded results, and that a large share of them can be fixed with small changes to the application code.
 

@@ -11,7 +11,7 @@ Each of the seven configurations is run 10 times on each application. For a fixe
 
 This study uses the manifests as recorded before the experiment. The manifests were not edited after the results were seen. The results of both applications are pooled, and the same evaluation protocol is applied to all configurations.
 
-Two kinds of evidence are reported in this chapter. The controlled experiment measures what each evidence layer contributes when the answer is known, while the real-world validation applies the static analyzer to open-source projects for which no answer is known. This experimental design keeps the two kinds of evidence separate, and they are never combined into one claim.
+Two kinds of evidence are reported in this chapter. The controlled experiment measures what each evidence layer contributes when the answer is known, while the real-world validation applies the static analyzer to open-source projects for which no answer is known. The two kinds of evidence are kept separate and are never combined into one claim.
 
 \section{Evaluation Metrics}
 The evaluated configurations are compared based on precision, recall, F1 score and false-positive rate. Precision is the percentage of scored findings that match a problem in the manifest. Recall is the percentage of the problems in the manifest that are detected. The F1 score is a combined score of precision and recall.
@@ -85,7 +85,7 @@ The recall of each configuration on each problem type is presented in Table \ref
 
 C3 detects every problem of eight of the eleven problem types and five of the six missing-index problems. The data-quality types are detected only once the data-quality layer is enabled, and the schema-divergence types are detected only once the actual schema is enabled.
 
-Excessive relation loading and repeated identical query are missed by every configuration, with a recall of 0\% on six problems each. The framework has no rule for these two types, so this result represents a coverage gap rather than a near miss. One missing-index problem is also missed by every configuration, which is caused by a known limitation of the analyzer in handling a shorthand form of the filter.
+Excessive relation loading and repeated identical query are missed by every configuration, with a recall of 0\% on six problems each. The framework has no rule for these two types, so this result is a coverage gap rather than a near miss. One missing-index problem is also missed by every configuration, which is caused by a known limitation of the analyzer in handling a shorthand form of the filter.
 
 The precision of C3 below 100\% is caused by one problem type. The duplicate-spike type has two false positives, both of which are duplicate-rate findings on columns of the blog application that the manifest does not label. Since the manifest was not edited after the results were seen, both are counted as false positives.
 
@@ -173,7 +173,7 @@ The runtime layer increases the cost of the analysis. The CPU time of a run rise
 
 This result contradicts the expectation that runtime evidence strengthens the findings of static analysis. The runtime layer has a single rule, which detects the N+1 problem. It fires on the problems that static analysis already detects, so it corroborates them rather than adding new ones. The two problem types that only runtime behaviour could reveal have no runtime rule.
 
-Nevertheless, the result does not show that runtime evidence cannot help. The runtime evidence appears in the evidence chain of each finding that it corroborates, which is a qualitative benefit that the recall and confidence measures do not capture.
+The runtime evidence still appears in the evidence chain of each finding that it corroborates, which is a qualitative benefit that the recall and confidence measures do not capture.
 
 \section{Results of the Data-Quality Layer}
 The data-quality layer combines the profiler, the three anomaly detectors and the referential-integrity check. It is evaluated through the step from C2 to C3.
@@ -227,7 +227,7 @@ The detection latency, CPU time and wall time of the configurations are presente
 
 Configuration B2 requires 4.39 seconds of CPU time and 2.44 seconds of wall time, and needs no database connection. C3 requires 4.82 seconds of CPU time and 9.82 seconds of wall time. Configuration A requires only 0.01 seconds, but it detects nothing.
 
-The wall time rises mainly at the step from C1 to C2, from 2.50 to 9.80 seconds, while the accuracy does not change. The step from C2 to C3 adds little cost, at 0.11 seconds of CPU time, while raising the recall by 26.0 percentage points. These results indicate that detection performance and analysis cost should be considered together when selecting a configuration.
+The wall time rises mainly at the step from C1 to C2, from 2.50 to 9.80 seconds, while the accuracy does not change. The step from C2 to C3 adds little cost, at 0.11 seconds of CPU time, while raising the recall by 26.0 percentage points.
 
 \begin{figure}[ht]
     \centering
@@ -236,7 +236,7 @@ The wall time rises mainly at the step from C1 to C2, from 2.50 to 9.80 seconds,
     \label{fig:cost}
 \end{figure}
 
-Figure \ref{fig:cost} illustrates the detection latency and the CPU time of the configurations. Overall, B2 provides the most favourable balance between detection performance and cost among the configurations that need no database, while C3 provides the highest detection performance.
+Figure \ref{fig:cost} illustrates the detection latency and the CPU time of the configurations. Among the configurations that need no database, B2 has the most favourable balance between detection performance and cost, while C3 has the highest detection performance overall.
 
 \subsection{Collector Overhead}
 The overhead of the runtime collector on the applications is presented in Table \ref{tab:overhead}. Every stored session with at least ten repetitions is reported, because the measured overhead varies between sessions.
@@ -331,10 +331,10 @@ Figure \ref{fig:snapproject} shows the overview of the largest of these projects
     \label{fig:snapproject}
 \end{figure}
 
-These results indicate that the system can be applied to real projects beyond the two test applications. However, these projects have no ground truth, and their findings have not been labelled. Therefore, the counts in Table \ref{tab:projects} show that the system is applicable to real code, and they make no claim about how many of the findings are correct.
+These projects have no ground truth, and their findings have not been labelled. Therefore, the counts in Table \ref{tab:projects} show that the system can be applied to real projects beyond the two test applications, but they make no claim about how many of the findings are correct.
 
 \section{Overall Comparison}
-The overall results of the study with respect to its hypotheses are summarized in Table \ref{tab:hypotheses}. The comparison considers the configurations involved and the resulting outcome.
+The overall results of the study with respect to its hypotheses are summarized in Table \ref{tab:hypotheses}, together with the configurations compared for each hypothesis.
 
 \begin{table}[ht]
     \centering
@@ -371,6 +371,6 @@ This chapter presented the experimental results of six ablation configurations a
 
 Among the configurations, the full hybrid C3 achieved the highest recall of 71.7\%, with a precision of 94.3\% and an F1 score of 81.5\%, while C1 and C2, B2, and B1 achieved a recall of 45.7\%, 37.0\%, and 26.1\%, respectively. Static SQL analysis alone detected none of the problems.
 
-For the evidence that needs no database connection, B2 detected 17 of the 46 problems with a precision of 100\%. The actual schema added the four schema-divergence problems, and the data-quality layer added the 12 data-quality problems. The runtime layer therefore provided no improvement in this experiment.
+For the evidence that needs no database connection, B2 detected 17 of the 46 problems with a precision of 100\%. The actual schema added the four schema-divergence problems, and the data-quality layer added the 12 data-quality problems. The runtime layer provided no improvement in this experiment.
 
 Overall, the results show that correlating evidence from several layers detected more of the injected problems than any single layer, with few false positives, while two problem types remained undetected by every configuration. These findings provide the basis for the conclusions, limitations, and future work presented in the following chapter.

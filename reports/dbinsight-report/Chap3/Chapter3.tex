@@ -98,7 +98,7 @@ SQL analysis examines SQL statements using the SQLGlot parser \cite{sqlglot}. In
 Each statement is also reduced to a fingerprint that identifies its shape. The fingerprint is computed from the syntax tree of the statement and collapses both literal values and the number of elements in a list. Therefore, the same query issued with one, five or fifty identifiers is counted as one shape.
 
 \subsubsection{Actual Schema:}
-The actual schema is read from the system catalog of the live database through a read-only connection. It contains the tables, the columns, the indexes and the foreign-key constraints as they truly exist.
+The actual schema is read from the system catalog of the live database through a read-only connection. It contains the tables, the columns, the indexes and the foreign-key constraints as they exist in the database.
 
 The declared schema and the actual schema are kept as two separate types and are never merged. A comparator reports the differences between them in both directions: an index in the database that the schema file does not declare, an index that the schema file declares but the database lacks, mismatched columns, and declared foreign keys that the database does not enforce.
 
@@ -255,7 +255,7 @@ A scan can be started in two ways. A test application is scanned with all six ev
 \end{minipage}
 \end{figure}
 
-A scan runs in the background, and the dashboard requests its state at short intervals. Figure \ref{fig:snapscanprogress} shows a scan in progress, in which four layers have finished with their measured durations, the runtime layer is running, and the data-quality layer has not yet started. The progress shown is the real state of the scan and is not simulated.
+A scan runs in the background, and the dashboard requests its state at short intervals. Figure \ref{fig:snapscanprogress} shows a scan in progress, in which four layers have finished with their measured durations, the runtime layer is running, and the data-quality layer has not yet started. The progress is read from the state of the running scan.
 
 \begin{figure}[ht!]
     \centering
@@ -384,7 +384,7 @@ Table \ref{tab:configs} presents the six configurations of the ablation and the 
 
 \textbf{Evaluation Module:}
 
-The evaluation module provides a common framework for comparing the different configurations. All configurations are evaluated against the same manifests containing 46 problems, and each configuration is run 10 times on each of the two applications. This ensures that the performance comparison is conducted under the same condition.
+The evaluation module provides a common framework for comparing the different configurations. All configurations are evaluated against the same manifests containing 46 problems, and each configuration is run 10 times on each of the two applications, so that every configuration is compared under the same conditions.
 
 All true positives, false positives and false negatives are computed by a single scorer module. A finding is matched to a manifest entry by problem type and location: a code finding must overlap the lines of the entry, a data or schema finding must name the same table and column, and a runtime finding must name the route of the entry. Nothing is counted by hand.
 
