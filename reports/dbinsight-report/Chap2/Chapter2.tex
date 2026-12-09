@@ -2,80 +2,64 @@
 \label{chap:2}
 
 \section{Overview}
-Research on database problems in ORM-based applications falls broadly into two lines. The earlier line analyses the application side, detecting performance anti-patterns in source code that accesses the database through an ORM. The other line analyses the database side, examining SQL statements, schemas, indexes and the stored data without reference to the application code that produced them.
+The study of the database issues of ORM-based applications can be classified generally into two lines. The earlier line analyzes the application side, identifying performance anti-patterns in source code that accesses the database through an ORM. The other line analyses the database side, looking at SQL statements, schemas, indexes and the stored data, without any reference to the application code which generated them.
 
-This chapter reviews representative work from both lines, together with work on static and dynamic analysis, data-quality profiling and LLM-based analysis, and identifies the research gap addressed through a comparative evaluation of the evidence layers considered in this study.
+This chapter reviews representative work from both lines, in addition to work on static analysis, dynamic analysis, data-quality profiling and LLM-based analysis, and summarizes the research gap filled by a comparative evaluation of the evidence layers analysed in this study.
 
 \section{Related Work}
-Chen et al. \cite{chen2014detecting}, investigated performance anti-patterns in applications developed using ORM frameworks. Their framework detected patterns such as excessive data retrieval and one-by-one processing through static analysis of Java applications, and ranked the detected instances by their performance impact. The findings demonstrated that ORM anti-patterns are common in practice and that removing them can improve response time considerably.
+Chen et al. \cite{chen2014detecting} studied anti-patterns in ORM framework-based applications. Their framework was able to identify patterns in Java applications, including patterns that indicate excessive data retrieval and one-by-one processing, by statically analysing the applications, and ranked the detected instances by their performance impact. The results showed that ORM anti-patterns do occur in practice and that if these anti-patterns are eliminated, there is a significant improvement in the response time.
 
-Chen et al. \cite{chen2016finding}, extended this line of work by examining redundant data access in ORM-based applications. Their approach combined static analysis with execution traces to locate data that was retrieved or updated but never used, and evaluated the performance impact of each instance. The study showed the benefit of combining run-time information with source analysis.
+Building on this work, Chen et al. \cite{chen2016finding} studied redundant data access in ORM-based applications. They used both static analysis and execution traces to identify the data that was retrieved or modified and never used, and to measure the performance cost of each case. The study revealed the added value of run-time information coupled with source analysis.
 
-Yang et al. \cite{yang2018hownot}, conducted an empirical study of performance bugs in 12 open-source Ruby on Rails applications. Their results showed that many performance issues arise from inefficient use of the ORM interface, including unnecessary computation, inefficient data access and unbounded results, and that a large share of them can be fixed with small changes to the application code.
+Yang et al. \cite{yang2018hownot} performed an empirical study on 12 open-source Ruby on Rails applications, with respect to performance bugs. Their findings indicated that many of the performance problems are caused by inefficient use of the ORM interface, such as unnecessary computation, inefficient data access and the retrieval of too many results, and that many of them can be fixed with small changes to the application code.
 
-Yan et al. \cite{yan2017understanding}, studied database-related performance inefficiencies in real-world web applications built on an ORM. Their study profiled the applications under realistic data sizes and showed that many queries retrieve data that is never used and that inefficiencies remain hidden until the data grows.
+Yan et al. \cite{yan2017understanding} worked on real-world web applications that are developed using an ORM and identified the performance inefficiencies of this kind of web application when it works with a database. They profiled the applications with realistic data sizes, and found that many queries return data that is never accessed and that inefficiency only becomes apparent when the data set expands.
 
-Yang et al. \cite{yang2018powerstation}, proposed PowerStation, a tool integrated into the development environment that automatically detects and fixes performance inefficiencies of Rails applications. The tool demonstrated that static detection of ORM anti-patterns can be delivered to developers while the code is being written, although it remained specific to one framework.
+Yang et al. \cite{yang2018powerstation} proposed PowerStation, a tool integrated into the development environment that automatically detects and fixes performance inefficiencies of Rails applications. This tool showed that static detection of ORM anti-patterns is possible and can be provided to the developers while they are coding, but only for one particular framework.
 
-Shao et al. \cite{shao2020database}, investigated database-access performance anti-patterns in database-backed web applications. Their work summarised anti-patterns reported in earlier studies, identified additional ones from real issue reports, and showed that existing detectors cover only a part of the known anti-patterns.
+Shao et al. \cite{shao2020database} explored the database-access performance anti-patterns in web applications that are backed by databases. Their work included summarising anti-patterns from previous studies, finding more from actual issue reports, and showing that existing detectors can only detect a portion of the known anti-patterns.
 
-Turcotte et al. \cite{turcotte2022reformulator}, proposed Reformulator, an approach for automated refactoring of the N+1 problem in database-backed JavaScript applications. Using static data-flow analysis, the approach locates loops that issue one query per element and rewrites them into a single query. The study demonstrated that the N+1 pattern can be detected statically in applications using an ORM for JavaScript.
+Turcotte et al. \cite{turcotte2022reformulator} proposed Reformulator, an approach to automatically refactor the N+1 problem in database-backed JavaScript applications. The approach is based on static data-flow analysis to identify those loops that emit one query per element and rewrite them as a single query. The study showed that the N+1 pattern can be statically identified in applications that are based on an ORM for JavaScript.
 
-Cheung et al. \cite{cheung2013optimizing}, proposed query synthesis for database-backed applications. Their approach identifies imperative code fragments that process database results in the application and transforms them into equivalent SQL queries, moving computation into the database.
+Dintyala et al. \cite{dintyala2020sqlcheck} proposed SQLCheck, a tool for automated detection and diagnosis of SQL anti-patterns. The tool analyzes the queries, data and schema of the database and ranks the anti-patterns found in them according to their impact. It works on SQL statements, and not on the application code that produces them.
 
-Cheung et al. \cite{cheung2014sloth}, introduced Sloth, which applies lazy evaluation to database queries issued by an application. By delaying and batching queries, the approach reduces the number of network round trips, addressing the same symptom as the N+1 problem at run time rather than in source code.
+A cost-based index selection tool for an existing commercial Database Management System (DBMS) was proposed by Chaudhuri and Narasayya \cite{chaudhuri1997efficient}. The tool used the estimation capabilities of the query optimizer to determine the usefulness of candidate indexes for a workload, and set up the workload-driven approach later taken by index advisors.
 
-Karwin \cite{karwin2010sql}, catalogued anti-patterns in SQL and in logical and physical database design. The catalogue remains a reference for later detection tools, although it describes the anti-patterns for human readers rather than for automatic detection.
+Ernst \cite{ernst2003static} discussed the synergy and duality of static and dynamic analysis. The paper claimed that these two types of analysis complement each other: static analysis is sound for all executions, but is conservative, whereas dynamic analysis is precise on the executions observed, but fails to generalise to other executions.
 
-Dintyala et al. \cite{dintyala2020sqlcheck}, proposed SQLCheck, a tool for automated detection and diagnosis of SQL anti-patterns. The tool analyses queries together with the data and the schema of the database, and ranks the detected anti-patterns by their impact. The work operates on SQL statements and does not consider the application code that generates them.
+Johnson et al. \cite{johnson2013why} studied why software developers do not use static analysis tools to discover bugs. Their interviews revealed false positives and the presentation of warnings to be key impediments to adoption.
 
-Sharma et al. \cite{sharma2018smelly}, studied the quality of database schemas by measuring database schema smells across a large set of open-source and industrial repositories. Their results showed that schema smells are widespread and that some smells are related to the application framework in use.
+Sadowski et al. \cite{sadowski2018lessons} reported lessons from building static analysis tools at a large software company. The study highlighted that it is important to maintain a low false-positive rate for a tool, and to provide results in the developer's workflow.
 
-Chaudhuri and Narasayya \cite{chaudhuri1997efficient}, proposed a cost-driven index selection tool for a commercial database system. Using the query optimizer to estimate the benefit of candidate indexes for a workload, the tool established the workload-driven approach that later index advisors follow.
+Rahm and Do \cite{rahm2000data} categorized data-quality issues and discussed existing data-cleaning techniques. They classify the issues at schema level and at instance level, such as missing values, duplicates and violated referential integrity.
 
-Van Aken et al. \cite{vanaken2017automatic}, proposed automatic tuning of database management system configuration through large-scale machine learning. Their system reuses data from previous tuning sessions to recommend configuration settings, demonstrating that database-side tuning can be automated from observed workloads.
+Abedjan et al. \cite{abedjan2015profiling} reviewed the approaches to profiling relational data. The survey includes statistics on individual columns (number of NULL values, number of distinct values, etc.) and statistics on relationships between columns; it also recommends that data-quality assessment start with data profiling.
 
-Jin et al. \cite{jin2012understanding}, conducted a study of 109 real-world performance bugs from five software suites. Their study showed that many performance bugs follow recurring patterns and can be detected by rules derived from earlier fixes, which supports rule-based detection of performance problems.
+Schelter et al. \cite{schelter2018automating} proposed a system to automate large-scale data-quality verification. The system allows the user to specify constraints on data, and also proposes constraints based on the history of computed metrics, applying anomaly detection to the time series of data-quality metrics.
 
-Selakovic and Pradel \cite{selakovic2016performance}, studied 98 fixed performance issues from 16 popular JavaScript projects. Their findings indicated that inefficient use of APIs is a prevalent root cause of performance issues and that many optimizations involve only a few lines of code.
+Chandola et al. \cite{chandola2009anomaly} present an overview of anomaly detection techniques in various application fields. The survey distinguishes statistical, distance-based and other techniques, and reports that simple statistical techniques remain interpretable and effective when the normal behaviour of a metric can be learned from its history.
 
-Ernst \cite{ernst2003static}, discussed the synergy and duality of static and dynamic analysis. The work argued that the two kinds of analysis are complementary, since static analysis is sound over all executions but conservative, whereas dynamic analysis is precise for the observed executions but does not generalise to others.
-
-Johnson et al. \cite{johnson2013why}, investigated why software developers do not use static analysis tools to find bugs. Their interviews indicated that false positives and the way in which warnings are presented are major barriers to adoption.
-
-Sadowski et al. \cite{sadowski2018lessons}, reported lessons from building static analysis tools at a large software company. The study emphasised that a tool must keep the rate of false positives low and present findings within the workflow of the developer in order to be trusted.
-
-Rahm and Do \cite{rahm2000data}, classified data-quality problems and reviewed the main approaches to data cleaning. Their classification distinguishes problems at the schema level from those at the instance level, including missing values, duplicates and violated referential integrity.
-
-Abedjan et al. \cite{abedjan2015profiling}, surveyed methods for profiling relational data. The survey covers statistics of single columns, such as the number of NULL values and distinct values, and dependencies across columns, and it identifies profiling as a prerequisite for assessing data quality.
-
-Schelter et al. \cite{schelter2018automating}, proposed a system for automating large-scale data-quality verification. The system lets users declare constraints on data and also suggests constraints from the history of computed metrics, applying anomaly detection to the time series of data-quality metrics.
-
-Chandola et al. \cite{chandola2009anomaly}, surveyed anomaly detection techniques across application domains. The survey distinguishes statistical, distance-based and other techniques, and notes that simple statistical techniques remain interpretable and effective when the normal behaviour of a metric can be learned from its history.
-
-Hou et al. \cite{hou2024large}, conducted a systematic literature review of large language models for software engineering. The review showed that LLMs have been applied to a wide range of tasks, including defect detection, while raising concerns about the reproducibility of their output.
-
-Li et al. \cite{li2024enhancing}, proposed an approach that integrates an LLM with static analysis for practical bug detection. In their approach, static analysis first locates candidate sites and the LLM is then used to judge each candidate, which reduces the false positives of the static analysis.
+Li et al. \cite{li2024enhancing} proposed an approach that integrates an LLM with static analysis for practical bug detection. In their approach, static analysis is first used to identify the candidates and then the LLM is used to make a judgement for each identified candidate, resulting in fewer false positives from the static analysis.
 
 \section{Comparison with Related Work}
-In the past, it has been shown that database problems in ORM-based applications can be detected with good accuracy on both sides of the boundary between the application and the database. Most application-side approaches \cite{chen2014detecting,yang2018hownot,turcotte2022reformulator} use static analysis of source code and detect anti-patterns such as the N+1 problem. Database-side approaches \cite{dintyala2020sqlcheck,chaudhuri1997efficient} analyse SQL statements, schemas and workloads.
+It has been demonstrated in the past that database problems in ORM-based applications can be detected on both sides of the boundary between the application and the database to a good degree of accuracy. Most application-side approaches \cite{chen2014detecting,yang2018hownot,turcotte2022reformulator} are based on static analysis of source code and identify anti-patterns like the N+1 problem. Database-side approaches are based on the analysis of SQL statements, schemas and workloads \cite{dintyala2020sqlcheck,chaudhuri1997efficient}.
 
-Turcotte et al. \cite{turcotte2022reformulator} demonstrated that N+1 patterns can be located through static data-flow analysis, while Dintyala et al. \cite{dintyala2020sqlcheck} showed that SQL anti-patterns can be diagnosed more precisely when the data and the schema are considered together with the query. Schelter et al. \cite{schelter2018automating} showed that data-quality changes can be detected from the history of profiling metrics. These results demonstrate that each individual technique used in this study already exists.
+Turcotte et al. \cite{turcotte2022reformulator} were able to successfully locate N+1 patterns via static data-flow analysis, and Dintyala et al. \cite{dintyala2020sqlcheck} were able to diagnose SQL anti-patterns more precisely by taking into account the data and the schema along with the query. Schelter et al. \cite{schelter2018automating} also demonstrated that, given the history of profiling metrics, it is possible to detect data-quality changes. These results demonstrate that each individual technique used in this study already exists.
 
-The present study extends this work by evaluating six evidence layers and their combination under a common experimental framework. This provides a consistent basis for analysing the relative contribution of each layer rather than focusing on a single detection technique. The study also treats the declared schema and the actual schema as two separate sources, so that the divergence between them can be measured.
+The present study goes one step further than the above, assessing six evidence layers and their combination in a common experimental setting and also distinguishing between the declared schema and the actual schema, thus allowing the difference between the two to be quantified.
 
-However, direct comparison with previously reported results should be interpreted carefully because differences in the programming language, the ORM, the benchmark and the evaluation settings may affect the reported performance. Therefore, the results of this study are primarily used to compare the evaluated configurations under the same experimental conditions, and no existing tool is executed for comparison.
+But one should be careful when comparing these results to previously reported numbers, since the programming language, the ORM, the benchmark and the evaluation settings are different and may impact the numbers. Hence, in this study, results are used mostly for a comparative analysis of the different configurations that are evaluated under the same experimental conditions, and no existing tool is run for comparison.
 
 \section{Research Gap}
 The reviewed literature shows two major approaches to detecting database problems. Application-side methods can detect ORM anti-patterns from source code, but their findings are not checked against the actual database. Database-side methods can analyse SQL, schemas and data, but they cannot observe ORM calls whose SQL is generated only at run time.
 
-Although previous studies have investigated static ORM analysis, SQL anti-pattern detection, index selection, runtime optimization and data-quality verification, fewer studies provide a systematic comparison of these sources of evidence using a common experimental framework. In particular, the contribution of the declared schema, which is available without a database connection, and its divergence from the actual schema require further comparative analysis.
+Although previous studies have investigated static ORM analysis, SQL anti-pattern detection, index selection and data-quality verification, fewer studies provide a systematic comparison of these sources of evidence using a common experimental framework. In particular, the contribution of the declared schema, which is available without a database connection, and its divergence from the actual schema require further comparative analysis.
 
-Therefore, this study evaluates multiple evidence layers under a common experimental protocol. The evaluated configurations range from static SQL analysis alone to a full hybrid of static ORM analysis, SQL analysis, the declared schema, the actual schema, runtime query behaviour and data-quality statistics. Their performance is compared using standard evaluation metrics, statistical tests and analysis overhead to provide a broader understanding of hybrid analysis of ORM-based applications. Table \ref{tab:reviewed} summarises the contributions and limitations of the reviewed studies.
+Therefore, this study evaluates configurations ranging from static SQL analysis alone to a full hybrid of all six evidence layers under a common experimental protocol. Table \ref{tab:reviewed} summarises the contributions and limitations of the reviewed studies.
 
-{\small
+{\footnotesize
 \begin{singlespace}
-\begin{longtable}{p{2.9cm}p{5.2cm}p{5.2cm}}
+\begin{longtable}{p{2.9cm}p{5.6cm}p{5.6cm}}
 \caption{Contributions and Limitations of Reviewed Studies}\label{tab:reviewed}\\
 \hline
 \textbf{Author(s)} & \textbf{Contribution} & \textbf{Limitation} \\ \hline
@@ -90,15 +74,8 @@ Yan et al. \cite{yan2017understanding} & Studied database performance inefficien
 Yang et al. \cite{yang2018powerstation} & Detected and fixed ORM inefficiencies inside the development environment. & Specific to one framework and limited to static evidence. \\ \hline
 Shao et al. \cite{shao2020database} & Summarised and extended database-access performance anti-patterns. & Shows that existing detectors cover only a part of the known anti-patterns. \\ \hline
 Turcotte et al. \cite{turcotte2022reformulator} & Refactored the N+1 problem automatically using static data-flow analysis. & Focuses on a single anti-pattern and on remediation rather than evidence correlation. \\ \hline
-Cheung et al. \cite{cheung2013optimizing} & Transformed imperative code fragments into SQL queries. & Focuses on optimization rather than detection of problems. \\ \hline
-Cheung et al. \cite{cheung2014sloth} & Reduced round trips by lazy evaluation and batching of queries. & Requires a modified run-time environment and does not report findings to developers. \\ \hline
-Karwin \cite{karwin2010sql} & Catalogued SQL and database design anti-patterns. & Describes the anti-patterns for human readers without automatic detection. \\ \hline
 Dintyala et al. \cite{dintyala2020sqlcheck} & Detected SQL anti-patterns using queries, data and schema. & Operates on SQL statements and cannot observe ORM calls in application code. \\ \hline
-Sharma et al. \cite{sharma2018smelly} & Measured database schema smells across many repositories. & Focuses on schema quality without source or run-time evidence. \\ \hline
 Chaudhuri and Narasayya \cite{chaudhuri1997efficient} & Proposed cost-driven index selection from a workload. & Database-side approach that requires a workload and database access. \\ \hline
-Van Aken et al. \cite{vanaken2017automatic} & Tuned database configuration using machine learning. & Focuses on configuration tuning rather than application-level problems. \\ \hline
-Jin et al. \cite{jin2012understanding} & Studied 109 real-world performance bugs and derived detection rules. & Does not target database access through an ORM. \\ \hline
-Selakovic and Pradel \cite{selakovic2016performance} & Studied 98 performance issues in JavaScript projects. & Focuses on general API usage rather than database access. \\ \hline
 Ernst \cite{ernst2003static} & Discussed the complementary nature of static and dynamic analysis. & Conceptual discussion without an implemented detection framework. \\ \hline
 Johnson et al. \cite{johnson2013why} & Investigated why developers do not use static analysis tools. & Identifies false positives as a barrier without proposing a detection method. \\ \hline
 Sadowski et al. \cite{sadowski2018lessons} & Reported lessons from deploying static analysis at scale. & Focuses on deployment practice rather than database problems. \\ \hline
@@ -106,7 +83,6 @@ Rahm and Do \cite{rahm2000data} & Classified data-quality problems and data clea
 Abedjan et al. \cite{abedjan2015profiling} & Surveyed methods for profiling relational data. & Profiling results are not related to the application code. \\ \hline
 Schelter et al. \cite{schelter2018automating} & Automated data-quality verification with constraints and anomaly detection. & Focuses on data pipelines without schema or source evidence. \\ \hline
 Chandola et al. \cite{chandola2009anomaly} & Surveyed anomaly detection techniques. & General survey that is not specific to database metrics. \\ \hline
-Hou et al. \cite{hou2024large} & Reviewed large language models for software engineering. & Notes reproducibility concerns of LLM output without addressing them for database problems. \\ \hline
 Li et al. \cite{li2024enhancing} & Integrated an LLM with static analysis for bug detection. & Does not target database access and depends on a non-deterministic model. \\ \hline
 \end{longtable}
 \end{singlespace}

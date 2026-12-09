@@ -2,11 +2,11 @@
 \label{chap:3}
 
 \section{Overview}
-This chapter presents the methodology and experimental framework used for detecting database performance and data-quality problems in ORM-based applications. It describes the complete workflow, including the test applications, ground-truth injection, evidence layers, correlation of evidence, and evaluation procedures.
+The methodology and experimental framework for the detection of database performance and data-quality issues in ORM-based applications are presented in this chapter. It encompasses the whole workflow, the test applications, injection of the ground truth, evidence layers, evidence correlation and evaluation procedures.
 
-Two groups of evidence are considered in the study: evidence that is available from the source repository alone, namely the application source, the SQL text and the declared schema, and evidence that requires a database connection, namely the actual schema, the runtime query behaviour and the data-quality statistics. The evaluated configurations include static SQL analysis alone, static ORM analysis with and without the declared schema, and three hybrid configurations that add the remaining layers one at a time.
+In the study, two groups of evidence are considered: evidence which is available from the source repository without a connection to the database, i.e. the application source, the SQL text and the declared schema, and evidence which is available only with a connection to the database, i.e. the actual schema, the runtime query behaviour and the data-quality statistics. The configurations that are evaluated are: static SQL analysis only, static ORM analysis with the declared schema, static ORM analysis without the declared schema, and three hybrid configurations which add the remaining layers in a sequential fashion.
 
-The chapter also presents the system architecture and the implemented system, illustrating how the evidence of each layer is processed and how the resulting findings are correlated, presented and evaluated. Precision, recall, F1 score, false-positive rate, detection latency and analysis overhead are defined as the primary evaluation measures used in the study.
+This chapter also includes the system architecture, the implemented system and the evaluation measures used in the study.
 
 \section{Work Flow}
 The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. The workflow summarizes the major stages of the study, from preparation of the test applications to the final statistical analysis.
@@ -37,36 +37,36 @@ The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. 
 The detailed steps of data preparation, evidence collection, correlation, and evaluation are described in the following subsections.
 
 \subsection{Data Analysis}
-The first stage of the workflow focuses on preparing the applications and the data on which the framework is evaluated. This stage includes the construction of the test applications, the injection of the ground-truth problems, and the definition of the unit in which every result is reported. Purpose-built applications are used because precision and recall can be computed only when the ground truth is fully known.
+The first step of the workflow is to prepare the applications and the data on which the framework is evaluated. This involves creating the two test applications, the injection of the ground-truth problems, and the specification of the unit in which all the results will be reported. Precision and recall can only be computed when the ground truth is fully known, and thus purpose-built applications are used.
 
 \subsubsection{Test Applications:}
-Two test applications are used as the primary subjects in this study. Both are built with Next.js, Prisma and PostgreSQL 16, and each is started together with its database through Docker Compose.
+This study is conducted on two test applications. They are both implemented with Next.js (API route handlers) and Prisma / PostgreSQL 16, and can be started with their database via Docker Compose.
 
-The first application is an e-commerce system and the second is a blog system. On first start each application applies its migrations and seeds deterministic data. The e-commerce application contains 24 categories, 3,000 customers, 5,000 products, 20,000 orders, 49,850 order items and 15,000 reviews. The blog application contains 150 authors, 40 tags, 2,000 posts and 15,000 comments.
+The first application is an e-commerce system, and the second one is a blogging system. On first start, each application applies its migrations and seeds deterministic data. The e-commerce application consists of 24 categories, 3,000 customers, 5,000 products, 20,000 orders, 49,850 order items and 15,000 reviews. The blog application is composed of 150 authors, 40 tags, 2,000 posts and 15,000 comments.
 
-The seed is deterministic, so every reset of the database produces identical data. Before any problem was injected, the static analyzer reported zero findings on both applications, which is used as the clean baseline of the study.
+The seed is deterministic – reset the database and the same data is produced. The static analyzer reported zero findings on both applications prior to the injection of any problem, which is used as the clean baseline of the study.
 
 \subsubsection{Ground-Truth Injection:}
-A total of 46 problems are injected into the two applications and recorded in a machine-readable manifest. Each manifest entry stores the problem type, the category, the file and line, and the HTTP endpoint through which the problem is reachable.
+A total of 46 problems are inserted in the two applications and written in a machine-readable manifest. Each manifest entry contains the problem type, the category, the file and line, and the HTTP endpoint through which the problem is reachable.
 
-The problems belong to three categories. The performance category contains 30 problems of five types: N+1 query, missing index, unpaginated query, excessive relation loading and repeated identical query, with three instances of each type in each application. The data-quality category contains 12 problems of four types: NULL spike, duplicate spike, distribution shift and orphaned foreign key, with three instances of each type. The schema-divergence category contains four problems of two types, with one instance of each type in each application.
+The problems are grouped into 3 categories. The performance category includes 30 problems of five types, with 3 occurrences each of N+1 query, missing index, unpaginated query, excessive relation loading and repeated identical query in each application. The data-quality category includes 12 problems of four types – three for each type – as follows: NULL spike, duplicate spike, distribution shift, and orphaned foreign key. The schema-divergence category consists of 4 problems of two types (one of each type in each application).
 
-The performance problems are injected into the source code. The data-quality problems are applied after the clean seed through idempotent SQL and are confined to the last 30 days of the seed time, so that each one deviates from the history of its own column. The schema-divergence problems are created by migrations written by hand that the schema file does not reflect.
+The performance issues are injected into the source code. Data-quality issues are applied after the clean seed as idempotent SQL and are limited to the final 30 days of the seed time, meaning that each data-quality issue deviates from the history of its own column. The schema-divergence problems are created by manually written migrations that are not reflected in the schema file.
 
 \subsubsection{The Finding Model:}
-Every evidence layer reports its results in one common structure, called a finding. A finding contains a rule identifier, a severity, a confidence, a location, a title, a description, a list of evidence items and a fingerprint. Each evidence item names the layer from which it came.
+Each evidence layer outputs its results in a standard, common structure known as a finding. A finding consists of a rule identifier, severity, confidence, location, title, description, list of evidence items and a fingerprint. The evidence items are each labelled with the name of the layer in which they originated.
 
-The fingerprint identifies the same problem across runs. It is derived from the rule identifier, the file path, the name of the enclosing function and the normalized call expression, and it never includes a line number, so that it remains stable when unrelated lines shift. The finding structure carries a schema version, which is increased whenever its shape changes.
+The fingerprint identifies the same problem in each run. It is based on the rule identifier, the file path, the name of the enclosing function and the normalized call expression, and never includes a line number, thus it is not affected when unrelated lines move. The finding structure has a schema version; whenever the shape of the finding structure changes, the version is incremented.
 
 \subsection{Evidence Layers}
-The second stage of the workflow focuses on collecting evidence from the prepared applications. Based on the two groups of evidence described above, the collection is divided into repository-based processing and database-based processing. The repository-based branch uses static ORM analysis, SQL analysis and the declared schema, while the database-based branch uses the actual schema, runtime query capture and data-quality profiling.
+In the second phase the evidence from the prepared applications is collected. There are two types of evidence mentioned above and accordingly, the collection is split into repository-based processing and database-based processing. The repository-based branch relies on static ORM analysis, SQL analysis and the declared schema, whereas the database-based branch relies on the actual schema, runtime query capture and data-quality profiling.
 
-The static analysis is implemented as a TypeScript core that has no database access, whereas the remaining layers are implemented as Python services. The Python services invoke the TypeScript core as a subprocess over a JSON contract, so that the static analysis logic is never implemented twice.
+The static analysis is realized as a TypeScript core that has no database access, with the rest of the layers being realized as Python services. The Python services invoke the TypeScript core as a subprocess, via a JSON contract; as such, the static analysis logic is never duplicated.
 
 \subsubsection{Static ORM Analysis:}
-Static ORM analysis examines the application source without executing it. The source is parsed with the ts-morph library \cite{tsmorph}, and the type checker is used to locate every call to the Prisma client. For each call, the analyzer records the model, the operation, the arguments, the enclosing function and the enclosing loop, if any.
+Static ORM analysis is a source code analysis of the application that does not involve running the application. The source is analyzed using the ts-morph library \cite{tsmorph}, and the type checker is used to find all calls to the Prisma client. The model, operation, arguments, enclosing function and enclosing loop (if any) are recorded for each call.
 
-A data-flow resolution step determines the origin of the collection over which a loop iterates. This allows the analyzer to distinguish a loop over the result of an ORM query from a loop over a literal. Five rules are evaluated on the located calls, as presented in Table \ref{tab:rules}. Each rule is a pure function that receives the analysis context and returns findings, with an explicit confidence and evidence for each finding.
+The data-flow resolution step identifies the source of the collection that a loop iterates over. This helps the analyzer to differentiate a loop over the results of an ORM query from a loop over a literal. The five rules are checked on the calls that are located, as indicated in Table \ref{tab:rules}. Each rule is a pure function that takes the analysis context, and outputs the findings with an explicit confidence and evidence for each.
 
 \begin{table}[ht]
     \centering
@@ -88,34 +88,35 @@ A data-flow resolution step determines the origin of the collection over which a
 The analyzer accepts only a source directory and a schema path as input. No rule refers to a model name, file path or table name of the test applications, so that the analyzer can be applied to any Prisma project. Test and seed files are excluded by their naming convention, since a finding inside test code does not represent a production problem.
 
 \subsubsection{Declared Schema:}
-The declared schema is the content of the \rid{schema.prisma} file. A lexer and a parser written for this study convert the file into a schema model containing the models, the fields, the relations and the declared indexes.
+The content of the file \rid{schema.prisma} is the declared schema. A lexer and parser developed for this study translate the file into a schema model with the models, fields, relations and declared indexes.
 
-The declared schema is used by the missing-index rule to decide whether a filtered column is covered by a declared index. It is also given to the correlation engine. Since the schema file is stored in the source repository, this layer needs no database connection.
+To determine if a filtered column is covered by a declared index, the missing-index rule refers to the declared schema. It is also passed on to the correlation engine. This layer does not require a database connection, since the schema file is kept in the source repository.
 
 \subsubsection{SQL Analysis:}
-SQL analysis examines SQL statements using the SQLGlot parser \cite{sqlglot}. In the baseline configuration it receives the SQL text found in the repository. Since Prisma generates its SQL at run time, a sensitivity arm is also considered, in which the SQL analyzer receives the statements that the application actually issued.
+SQL analysis is based on SQL statements, using the SQLGlot parser \cite{sqlglot}. In the base configuration, it is given the SQL text in the repository. As Prisma only generates SQL at run time, a sensitivity arm is added, where the SQL analyzer is given the SQL statements that were issued by the application.
 
-Each statement is also reduced to a fingerprint that identifies its shape. The fingerprint is computed from the syntax tree of the statement and collapses both literal values and the number of elements in a list. Therefore, the same query issued with one, five or fifty identifiers is counted as one shape.
+A fingerprint of each statement is also computed that represents the shape of the statement. The fingerprint is derived from the syntax tree of the statement, and literal values and the number of elements in a list are collapsed. Hence, the same query that is issued with one, five or fifty identifiers is counted as one shape.
 
 \subsubsection{Actual Schema:}
-The actual schema is read from the system catalog of the live database through a read-only connection. It contains the tables, the columns, the indexes and the foreign-key constraints as they exist in the database.
+The system catalog of the live database is queried via a read-only connection, and the actual schema is read from it. It includes the tables, columns, indexes and foreign-key constraints as they exist in the database.
 
-The declared schema and the actual schema are kept as two separate types and are never merged. A comparator reports the differences between them in both directions: an index in the database that the schema file does not declare, an index that the schema file declares but the database lacks, mismatched columns, and declared foreign keys that the database does not enforce.
+The declared schema and the actual schema are kept as two different schemas and are never combined together. A comparator reports the differences between them in both directions: an index that is in the database but not declared in the schema file, an index that is declared in the schema file but does not exist in the database, mismatching columns, and declared foreign keys which are not enforced by the database.
 
 \subsubsection{Runtime Query Capture:}
-Runtime evidence is collected by a collector attached to the Prisma client of each application. For every database operation it records the route, a per-request identifier, the duration, the number of rows returned and the SQL that was sent. Parameter values are never recorded.
+A collector which attaches to the Prisma client of each application collects runtime evidence. For each database operation, it records the route, a per-request identifier, the time spent, the number of rows returned from the database and the SQL that was sent to the database. The values of the parameters are not recorded at any time.
 
-The events are buffered and sent in batches to a collector service outside the request path, so that a request never waits for the collector. If the collector service is unavailable, requests still succeed and the events are counted as dropped. A runtime rule then reports an N+1 problem when the same query fingerprint is executed more than twice within one request.
+The events are buffered and then pushed in batches to a collector service outside the path of the request, in such a way that a request never waits for the collector. When the collector service is not available, requests still succeed, and the events are counted as dropped. When the same query fingerprint is executed more than twice in the same request, a runtime rule reports an N+1 problem.
 
-A load harness requests every endpoint recorded in the manifest. The path parameters are selected with a seeded random number generator, so that a given seed always produces the identical sequence of requests.
+For each endpoint registered in the manifest, a load harness makes requests to it. The path parameters are chosen using a seeded random number generator, thus ensuring that for a specific seed, the same series of requests is generated.
 
 \subsubsection{Data-Quality Profiling:}
-The data-quality profiler reads the live database through a read-only connection. For every table and column it records the row count, the NULL rate, the number of distinct values, the duplicate rate and, for columns with few distinct values, the frequency of each value.
+The read-only connection to the live database is used by the data-quality profiler. For every table and column, it records the number of rows, the percentage of NULL values, the number of distinct values and the rate of duplicates, and for columns with a small number of distinct values, the frequency of each value.
 
-A history is built from time windows over the creation-time column of each table. Twelve consecutive windows of 30 days are profiled, and each window is stored as a separate run. The profiler applies no threshold and makes no judgement. In addition, a referential-integrity check counts the child rows whose foreign key matches no parent row for each declared relation.
+Time windows over the creation-time column of each table are used to create a history. Twelve consecutive 30-day windows are profiled, and each window is stored as a separate run. The profiler does not apply any threshold and makes no judgement. Also, a referential-integrity check finds the number of child rows that have a foreign-key value for which there is no parent row, for each declared relation.
 
 \subsubsection{Anomaly Detection:}
-Three interpretable detectors judge the current value of a metric against the history of the same metric. No fixed threshold is used, and the expected range is learned from the history of each column.
+Three interpretable detectors judge the current value of a metric with respect to the history of the same metric. There is no fixed threshold; the expected range is learned from the history of each column.on{SQL Analysis:}
+SQL analysis is based on SQL statements, using the SQLGlot parser \cite{sqlglot}. In the base configuration, it is given the SQL text 
 
 For a history $x_1,\dots,x_n$ with mean $\mu$ and sample standard deviation $\sigma$, the z-score detector uses the standard formulation \cite{chandola2009anomaly} and accepts an observation $x$ within the range
 \begin{equation}
@@ -170,17 +171,17 @@ A hypothesis is believed when $L(h) \ge 0$, corresponding to a posterior of 0.5,
     \label{tab:weights}
 \end{table}
 
-Contradicting evidence can change the type of a finding. When static analysis suspects a missing index because the schema file declares none, but the actual schema contains that index and the runtime layer observes the query repeating within one request, the missing-index hypothesis is eliminated and an N+1 finding is reported. The eliminated hypothesis is kept on the surviving finding and marked as ruled out. The input is placed in a canonical order and nothing random is involved, so the same findings always produce identical output.
+The type of finding may change due to conflicting evidence. If static analysis suspects a missing index because none is defined in the schema file, but the actual schema contains that index and the runtime layer detects that the query is repeated within the same request, the missing-index hypothesis is removed and an N+1 finding is issued. The eliminated hypothesis remains on the surviving finding, and is marked as ruled out. There is no randomness anywhere in the process: the input is in a canonical order, and the same findings always yield identical output.
 
 \subsubsection{LLM-Based Detection:}
-In addition to the deterministic layers, an LLM-based detection approach is implemented as an extension of the study. In contrast to the static rules, this approach is not specific to Prisma and can be applied to other ORMs and to raw SQL.
+As an extension of the research, an LLM-based detection approach is implemented, in addition to the deterministic layers. Unlike the static rules, which are specific to Prisma, this approach can be used for other ORMs and raw SQL.
 
-The approach consists of two stages. In the first stage, candidate call sites are located by a line-based discovery step that does not use the model. In the second stage, a Discoverer role proposes whether a call site matches a problem category, and a separate Verifier role independently confirms, rejects or downgrades the candidate. Only confirmed candidates become findings, and the confidence is derived from the agreement of the two roles.
+The approach consists of two stages. During the first stage, the candidate call sites are identified by a line-based discovery step, which does not rely on the model. The second stage involves a role called Discoverer that proposes if a call site belongs to a problem category, and a role called Verifier that independently confirms, rejects or downgrades the candidate. Only confirmed candidates are considered to be findings, with the level of confidence based on the agreement between the two roles.
 
-Secrets and connection strings are removed from every code window before it is sent to the model. The fingerprint of an LLM-based finding is derived from the call site located by the discovery step and never from text written by the model. These findings are marked separately and are not counted as evidence of the static rules.
+All code windows are scrubbed of secrets and connection strings before being sent to the model. The fingerprint of a finding by an LLM is based on the call site that was found by the discovery step, and not on the text that was written by the model. These findings are marked separately and are not part of the evidence of the static rules.
 
 \subsection{System Architecture}
-The overall system architecture of the framework is illustrated in Figure \ref{fig:architecture}. The architecture represents the complete path from the evidence sources of an application to the findings presented to the developer.
+Figure \ref{fig:architecture} shows the overall system architecture of the framework. It starts with the six evidence sources, then goes through the correlation engine to the findings displayed to the developer. The sources are broken down into two categories – sources that can be accessed from the repository and those that require database access.
 
 \begin{figure}[ht!]
 \centering
@@ -211,155 +212,114 @@ The overall system architecture of the framework is illustrated in Figure \ref{f
 \label{fig:architecture}
 \end{figure}
 
-Figure \ref{fig:architecture} shows the overall processing framework, which begins with the six evidence sources and proceeds through the correlation engine. The evidence sources are divided into two groups according to what is required to obtain them: sources available from the repository and sources that require database access.
-
 \subsubsection{Repository-Based Branch}
-The upper part of the architecture represents the repository-based branch. This branch receives the ORM source code, the SQL text and the declared schema. These three sources are already present in a source repository and require read access to the repository only.
+The repository-based branch is the upper part of the architecture. This branch is given the ORM source code, the SQL text and the declared schema. These three sources are already available in the source repository, and read access is all that is needed in the repository.
 
-Static ORM analysis and the declared schema together form the approach that runs with no database connection. The findings of this branch are therefore available in a development environment or in a continuous-integration pipeline, without credentials and without instrumentation.
+The combination of static ORM analysis and the declared schema is the approach that is executed without a database. This means that results of this branch can be observed in a development environment, or in a continuous-integration pipeline, without credentials and without instrumentation.
 
 \subsubsection{Database-Based Branch}
-The lower part of the architecture represents the database-based branch. This branch receives the actual schema, the runtime query stream and the data-quality profile. Unlike the repository-based branch, these sources require database credentials, and the runtime query stream additionally requires instrumentation of the running application.
+The lower part of the architecture is the branch based on the database. This branch is provided with the actual schema, the runtime query stream and the data-quality profile. But these sources need database credentials (unlike the repository-based branch), and the runtime query stream needs instrumentation, which means a collector is attached to the running application.
 
-The actual schema is used to confirm or contradict what the declared schema suggests. The runtime query stream provides the observed number of executions of each query shape per request. The data-quality profile provides the history from which the anomaly detectors learn their ranges.
+The actual schema is matched against the declared schema to confirm or contradict it. The runtime query stream gives the number of times that each query shape was executed in each request. The data-quality profile holds the history from which the anomaly detectors learn their ranges.
 
 \subsubsection{Finding Presentation}
-Each configuration produces scored findings after the correlation engine has processed the evidence of its enabled layers. The findings are presented in a web dashboard built with Next.js and a FastAPI service. A scan runs in the background, and the dashboard shows the progress of each layer as it finishes.
-
-For each finding the dashboard shows the evidence chain, in which every evidence item is labelled with the layer from which it came. Each finding can also be given a status and a note, which are keyed by the fingerprint and therefore remain after the application is scanned again.
-
-An AI explanation layer converts a scored finding into four text fields: the issue, the root cause, the impact and the recommendation. This layer receives a read-only projection of the finding and returns only these four fields. It is therefore structurally unable to alter the type, the severity or the confidence of a finding, and it contributes no data to the evaluation.
+The scored findings for each configuration come after the correlation engine has processed the evidence of the layers enabled in that configuration. Results are shown in a web dashboard (Next.js and FastAPI), and for each finding, there is a chain of evidence, with each evidence item marked with the layer it originated from. Four text fields of explanation (issue, root cause, impact and recommendation) are generated by an AI explanation layer from a scored finding. This layer receives a read-only copy of the finding, and only these four fields are returned. Hence, it cannot affect the type, severity or confidence of a finding, and it does not provide any information for the evaluation.
 
 \subsection{System Implementation}
-The framework is implemented as a working web application. This subsection presents the main screens of the implemented system, captured from a scan of the e-commerce test application. The screens follow the order in which a user works with the system, from signing in to inspecting the evidence of a single finding.
+The framework is realized as a working web application. This subsection presents the main screens of the developed system, captured from a scan of the e-commerce test application, starting from the first screen the user interacts with.
 
-\subsubsection{Sign-In and Scanning a Project:}
-Access to the dashboard requires an account. An account is registered with an email address and a password, and it is verified with a one-time code sent by email. A project scanned by a user is private to that user, whereas the two test applications are visible to every signed-in user. Figure \ref{fig:snaplogin} shows the sign-in screen.
+\subsubsection{Project Scan and Project Overview:}
+A user must register with an email address and a password to get an account on the dashboard, and the account is verified with a one-time code sent to that email address. A project scanned by a user can only be accessed by that user, while the two test applications can be accessed by any signed-in user. The Scan button on a test application's page scans it using all six evidence layers. All other Prisma projects are scanned from a public Git address in the dialog shown in Figure \ref{fig:snapscanproject}, and only with the repository-based layers, as nothing from the project is executed or installed. The scan runs in the background, and at the completion of each layer, the layer is displayed on the dashboard with the duration it took to complete.
 
-A scan can be started in two ways. A test application is scanned with all six evidence layers through the scan button of its page. Any other Prisma project is scanned from a public Git address through the dialog shown in Figure \ref{fig:snapscanproject}. Such a project is analyzed with the repository-based layers only, since nothing from the project is executed or installed.
+The overview of an application has a summary of one scan. It shows the number of findings for each severity, the change from the previous scan and the trend of the findings across the scans, as shown in Figure \ref{fig:snapoverview}. The scan displayed has 25 findings, with 8 being of high severity and 17 of medium severity.
 
 \begin{figure}[ht!]
 \centering
-\begin{minipage}[b]{0.55\textwidth}
+\begin{minipage}[b]{0.36\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{Snaps/login.png}
-    \caption{Sign-in screen of the dashboard.}
-    \label{fig:snaplogin}
-\end{minipage}
-\hfill
-\begin{minipage}[b]{0.40\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{Snaps/scan_project.png}
+    \includegraphics[width=\textwidth]{Snaps/scan_project.jpg}
     \caption{Dialog for scanning a project.}
     \label{fig:snapscanproject}
 \end{minipage}
-\end{figure}
-
-A scan runs in the background, and the dashboard requests its state at short intervals. Figure \ref{fig:snapscanprogress} shows a scan in progress, in which four layers have finished with their measured durations, the runtime layer is running, and the data-quality layer has not yet started. The progress is read from the state of the running scan.
-
-\begin{figure}[ht!]
+\hfill
+\begin{minipage}[b]{0.60\textwidth}
     \centering
-    \includegraphics[width=5.6in]{Snaps/scan_progress.png}
-    \caption{Progress of a running scan, layer by layer.}
-    \label{fig:snapscanprogress}
-\end{figure}
-
-\subsubsection{Overview:}
-The overview of an application summarizes one scan. As shown in Figure \ref{fig:snapoverview}, it presents the number of findings, the number of findings of each severity, the change since the previous scan, the trend across scans and the share of each severity. For the scan shown, the system reports 25 findings, of which 8 have a high severity and 17 have a medium severity.
-
-\begin{figure}[ht!]
-    \centering
-    \includegraphics[width=5.0in]{Snaps/overview.png}
-    \caption{Overview of a scan of the e-commerce test application.}
+    \includegraphics[width=\textwidth]{Snaps/overview.jpg}
+    \caption{Overview of a scan of the e-commerce application.}
     \label{fig:snapoverview}
+\end{minipage}
 \end{figure}
 
-\subsubsection{Findings and Triage:}
-The findings screen lists every finding of a scan with its severity, its confidence, its rule and the layers that contributed evidence. The list can be filtered by severity, confidence, evidence layer, rule and status. Figure \ref{fig:snapfindings} shows the list together with the detail of the selected finding.
+\subsubsection{Findings and Evidence Chain:}
+The findings screen displays all findings from a scan, their severity, their confidence level, their rule and the layers that had evidence, and the list can be filtered by each one of these as well as by status, as illustrated in Figure \ref{fig:snapfindings}. The status of each finding is either open, in progress, resolved or won't fix, and it can be accompanied by a note. The status and the note are saved with the fingerprint of the finding, thus they are kept with the next scan of the application.
+
+As seen in Figure \ref{fig:snapevidence}, an N+1 finding was made with four out of six layers providing evidence. The static source layer found the query within a loop and resolved the loop to the result of a previous query. In the runtime layer, one query shape was executed 24 times during one request. The SQL layer provided the normalized query shape, and the actual schema revealed that an index already serves the repeated query, so the cost of the problem is the number of queries run, not the cost of the individual queries. The layers which did not contribute any evidence are marked grey, and the screen also displays the weights with which the evidence was combined by the correlation engine.
 
 \begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.58\textwidth}
     \centering
-    \includegraphics[width=5.4in]{Snaps/findings.png}
-    \caption{Findings list with filters and the status panel of a finding.}
+    \includegraphics[width=\textwidth]{Snaps/findings.jpg}
+    \caption{Findings list with filters and the status panel.}
     \label{fig:snapfindings}
-\end{figure}
-
-Each finding can be given a status of open, in progress, resolved or won't fix, together with a note. The status and the note are stored against the fingerprint of the finding, so they remain when the application is scanned again.
-
-\subsubsection{Evidence Chain:}
-The evidence chain is the central screen of the system. Figure \ref{fig:snapevidence} shows the evidence chain of an N+1 finding, in which four of the six layers contributed evidence. The static source layer located the query inside a loop and resolved the loop to the result of an earlier query. The runtime layer observed 24 executions of one query shape in a single request. The SQL layer supplied the normalized query shape, and the actual schema showed that an index serves the repeated query, so that the cost of the problem is the number of executions rather than the cost of each one.
-
-\begin{figure}[ht!]
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.38\textwidth}
     \centering
-    \includegraphics[width=4.0in]{Snaps/evidence_chain.png}
-    \caption{Evidence chain of an N+1 finding, labelled by evidence layer.}
+    \includegraphics[width=\textwidth]{Snaps/evidence_chain.jpg}
+    \caption{Evidence chain of an N+1 finding.}
     \label{fig:snapevidence}
+\end{minipage}
 \end{figure}
 
-The layers that contributed nothing to a finding are shown greyed out. Below the evidence chain, the screen states the weights with which the correlation engine combined the evidence.
+\subsubsection{Query, Data-Quality and Schema Screens:}
+The query analytics screen shows the result of what the runtime collector collected during the load run of a scan. As evident in Figure \ref{fig:snapqueries}, 248 statements of 32 different shapes were captured during this scan across 15 endpoints, with the highest number of executions of a single query shape in a single request being 24 executions.
 
-\subsubsection{AI Scan and AI Explanation:}
-The LLM-based detection approach is available in the dashboard as an AI scan. It is restricted to administrators and is never started automatically, since every judged call site can cost a call to a model provider. Figure \ref{fig:snapaipanel} shows the panel of the AI scan while a scan is running. The panel states the cost and the fact that the output is not guaranteed to be identical on the next run, lets the administrator select the model provider, and reports how many of the discovered call sites have been judged.
-
-\begin{figure}[ht!]
-    \centering
-    \includegraphics[width=5.6in]{Snaps/ai_panel.png}
-    \caption{Panel of the AI scan while a scan is running.}
-    \label{fig:snapaipanel}
-\end{figure}
-
-In the scan shown, the discovery step located 12 candidate call sites, and the AI scan added 6 findings to the 19 findings of the deterministic layers, giving the 25 findings of the scan. The result of every judged call site is cached, so a repeated AI scan of unchanged code is answered from the cache without a new call to the model.
-
-The findings of an AI scan are appended to an existing scan and are marked as AI-detected. Figure \ref{fig:snapaifinding} shows one AI-detected finding. It reports the same N+1 location as the finding in Figure \ref{fig:snapevidence}, but only one of the six layers contributes evidence to it, since an AI-detected finding is not counted as evidence of the static rules.
+The data-quality screen plots the current value of each metric against the range the detectors have learnt from the data captured in the same column previously. The results are shown in Figure \ref{fig:snapdataquality}: 21 columns in three tables were profiled, and six of them had a metric which was out of the range learnt by the detectors, along with how many of the three detectors judged each value to be out of its range.
 
 \begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
     \centering
-    \includegraphics[width=3.9in]{Snaps/ai_finding.png}
-    \caption{An AI-detected finding, marked separately from the static findings.}
-    \label{fig:snapaifinding}
-\end{figure}
-
-The AI explanation layer is a separate feature that explains a finding which has already been scored. Figure \ref{fig:snapaiexplain} shows the explanation generated for the N+1 finding of Figure \ref{fig:snapevidence}. It consists of a summary of the issue, the root cause, the impact and a recommendation. The explanation is written from the evidence of the finding only, so it cannot change the severity or the confidence of the finding.
-
-\begin{figure}[ht!]
-    \centering
-    \includegraphics[width=4.6in]{Snaps/ai_explanation.png}
-    \caption{AI explanation of an N+1 finding, written from its evidence.}
-    \label{fig:snapaiexplain}
-\end{figure}
-
-\subsubsection{Query Analytics:}
-The query analytics screen presents what the runtime collector recorded during the load run of a scan. As shown in Figure \ref{fig:snapqueries}, it reports the number of recorded statements, the number of distinct query shapes, the number of observed endpoints and the worst repetition of one query shape within a single request. In the scan shown, 248 statements of 32 distinct shapes were recorded over 15 endpoints, and the worst repetition was 24 executions.
-
-\begin{figure}[ht!]
-    \centering
-    \includegraphics[width=5.0in]{Snaps/queries.png}
+    \includegraphics[width=\textwidth]{Snaps/queries.jpg}
     \caption{Query analytics recorded by the runtime collector.}
     \label{fig:snapqueries}
-\end{figure}
-
-\subsubsection{Data Quality:}
-The data-quality screen draws the current value of each metric against the range that the detectors learned from the history of the same column. Figure \ref{fig:snapdataquality} shows that 21 columns of three tables were profiled and that six of them lie outside their learned range. For each metric, the screen states how many of the three detectors judged the value to be outside its range.
-
-\begin{figure}[ht!]
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
     \centering
-    \includegraphics[width=5.0in]{Snaps/data_quality.png}
-    \caption{Data-quality metrics drawn against their learned ranges.}
+    \includegraphics[width=\textwidth]{Snaps/data_quality.jpg}
+    \caption{Data-quality metrics against their learned ranges.}
     \label{fig:snapdataquality}
+\end{minipage}
 \end{figure}
 
-\subsubsection{Schema Divergence:}
-The schema screen presents the declared schema and the actual schema side by side, without merging them. As shown in Figure \ref{fig:snapschema}, the scan reports one index that exists in the database but not in the schema file, one index that the schema file declares but the database lacks, and three foreign keys that are declared but not applied.
+The schema screen displays the actual schema and the declared schema side by side, but not merged. As seen in Figure \ref{fig:snapschema}, the scan results contain one index that exists in the database but is not declared in the schema file, one index that is declared in the schema file but not present in the database, and three foreign keys that are declared in the schema file but not applied.
+
+\subsubsection{AI Scan and AI Explanation:}
+The LLM-based detection method is also offered as an AI scan in the dashboard. It can be used only by administrators and is never initiated automatically, because any call site being judged may incur a call to a model provider. Its panel specifies the price and that the output cannot be guaranteed to be the same on the next run, and allows the administrator to choose the model provider. To get the 25 findings shown in the scan, the discovery step found 12 candidate call sites, and the AI scan found 6 findings which were added to the 19 findings of the deterministic layers. The result of each judged call site is stored in a cache, thus there is no repeated call to the model when the AI scan is repeated on unchanged code. The AI-identified findings are not considered part of the static rule findings and are marked separately.
+
+The AI explanation layer provides an explanation for a finding that is already scored. The explanation generated for the N+1 finding of Figure \ref{fig:snapevidence} is shown in Figure \ref{fig:snapaiexplain} and contains the issue, root cause, impact and a recommendation.
 
 \begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
     \centering
-    \includegraphics[width=5.0in]{Snaps/schema.png}
-    \caption{Declared schema and actual schema shown side by side.}
+    \includegraphics[width=\textwidth]{Snaps/schema.jpg}
+    \caption{Declared and actual schema side by side.}
     \label{fig:snapschema}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/ai_explanation.jpg}
+    \caption{AI explanation of an N+1 finding.}
+    \label{fig:snapaiexplain}
+\end{minipage}
 \end{figure}
 
 \subsection{Evaluation Matrix}
-The final stage of the workflow is the evaluation matrix, where the findings produced by each configuration are analyzed using multiple detection and computational performance measures. Since the configurations use different evidence layers, a common evaluation framework is used to compare their performance on the same ground truth.
+The final stage of the workflow is the evaluation matrix where the results obtained using each configuration are analysed using different detection and computational performance metrics. Configurations are based on different combinations of evidence layers and a common evaluation framework is utilized to compare the configurations with a common ground truth.
 
 \begin{table}[ht]
     \centering
@@ -380,19 +340,19 @@ The final stage of the workflow is the evaluation matrix, where the findings pro
     \label{tab:configs}
 \end{table}
 
-Table \ref{tab:configs} presents the six configurations of the ablation and the sensitivity arm A-log, in which the SQL analyzer receives the statements captured from the running application instead of the SQL text in the repository. A configuration is a declared set of enabled layers, and one pipeline executes whichever layers a configuration names.
+Table \ref{tab:configs} shows the six configurations of the ablation and the sensitivity arm A-log, where the SQL analyzer gets not the SQL text in the repository, but the statements that are captured from the running application. A configuration is a set of layers that are turned on, and one pipeline runs the layers specified by a configuration.
 
 \textbf{Evaluation Module:}
 
-The evaluation module provides a common framework for comparing the different configurations. All configurations are evaluated against the same manifests containing 46 problems, and each configuration is run 10 times on each of the two applications, so that every configuration is compared under the same conditions.
+The evaluation module is used to present a common frame of reference to compare the various configurations. The results for all configurations are compared using the same manifests with 46 problems, and each configuration is executed 10 times for each application, meaning that all configurations are tested under the same conditions.
 
-All true positives, false positives and false negatives are computed by a single scorer module. A finding is matched to a manifest entry by problem type and location: a code finding must overlap the lines of the entry, a data or schema finding must name the same table and column, and a runtime finding must name the route of the entry. Nothing is counted by hand.
+A single scorer module is used to calculate all the true positives, false positives and false negatives. A finding is matched to a manifest entry by problem type and location: the lines of a code finding should overlap the lines of an entry in the manifest, the table and column names of data and schema findings should match the manifest, and the route of a runtime finding should match the manifest. No hand counting is done.
 
-The raw result of every run is stored in a results database, together with the commit of the source code that produced it. Aggregation takes place only when the results are reported.
+The result of each individual run is added to a results database, along with the commit of the source code that generated the result. Aggregation is only done when results are reported.
 
 \textbf{Precision:}
 
-Precision measures the proportion of scored findings that correctly match a problem in the manifest. The precision measure is defined as \cite{sokolova2009systematic}
+Precision is the share of scored findings that correctly match a problem in the manifest. According to \cite{sokolova2009systematic}, the precision measure is defined as:
 \begin{equation}
     P = \frac{TP}{TP + FP} .
 \end{equation}
@@ -420,16 +380,16 @@ The false-positive rate relates the false positives of a problem type to a fixed
 
 \textbf{Detection Latency:}
 
-Detection latency represents the time, in seconds from the start of a run, until the first layer whose findings match a problem has finished. The layers are executed in order of their cost, with the layers that need no connection first, so that the latency reflects what each layer costs to obtain.
+Detection latency is the time in seconds, from the start of a run, that it takes to complete the first layer whose findings match a problem. The layers are performed in the order of their cost, first the layers requiring no connection, to make the latency reflect the cost of the layers.
 
 \textbf{Analysis Overhead:}
 
-Analysis overhead is recorded as the CPU time and the wall time of a run. In addition, the overhead of the runtime collector on the application is measured by switching the collector on and off in ABBA order, so that drift over a session cancels. The reported times are based on the experimental computing environment and are therefore used for comparative analysis.
+Analysis overhead is recorded as the CPU time and the wall time of a run. Also, the overhead of the runtime collector on the application is measured by switching the collector on and off in ABBA order, to cancel out drift over a session. The times reported are from the experimental computing environment and are thus used for comparative analysis.
 
 \textbf{Statistical Tests:}
 
-The system under test is deterministic, so the accuracy of a configuration does not vary between repetitions. The uncertainty of accuracy therefore comes from the finite set of 46 problems. Accuracy intervals are computed as 95\% bootstrap intervals over the problems \cite{efron1993introduction}, and paired comparisons of two configurations use the exact McNemar test on the outcome of each problem \cite{mcnemar1947note}.
+The system under test is deterministic, meaning that the accuracy of a configuration is the same on every repetition of the test. The uncertainty of the accuracy is thus due to the limited number of problems (46). Confidence intervals are calculated as 95\% bootstrap intervals over the problems \cite{efron1993introduction}, and paired comparisons of two configurations are made using the exact McNemar test on the result for each problem \cite{mcnemar1947note}.
 
-Timing is compared across repetitions using the Wilcoxon signed-rank test \cite{wilcoxon1945individual} with Cliff's delta as the effect size \cite{cliff1993dominance}. Four comparisons are named in advance and corrected as one family using the Holm procedure \cite{holm1979simple}: B1 against B2, B2 against C1, C1 against C2, and A against C3. A proportion is reported with the Wilson interval \cite{wilson1927probable}.
+The Wilcoxon signed-rank test \cite{wilcoxon1945individual} is used to compare the timing between repetitions, and Cliff's delta \cite{cliff1993dominance} is used to report effect sizes. Four comparisons are specified beforehand and corrected as one family using the Holm procedure \cite{holm1979simple}: B1 vs B2, B2 vs C1, C1 vs C2 and A vs C3. A proportion is reported using the Wilson interval \cite{wilson1927probable}.
 
-The final numerical results, the comparison of the configurations and the comparative discussion are presented in Chapter 4.
+The final numerical results, the comparison of the configurations and the comparative discussion are found in Chapter 4.

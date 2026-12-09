@@ -1,16 +1,16 @@
 \chapter{Introduction}
 
 \section{Overview}
-Detection of database problems is an important research area that aims to automatically identify performance and data-quality defects in software before they affect its users. Applications built on an Object-Relational Mapping (ORM) framework provide a convenient but difficult setting for this task, because the database is accessed through an object interface rather than through visible SQL. This study focuses on ORM-based applications that use Prisma with PostgreSQL and evaluates how much each source of evidence contributes to the detection of such problems.
+Detecting database issues is a significant research field whose goal is to automatically detect performance and data-quality issues in software before they impact its users. Apps developed using an Object-Relational Mapping (ORM) framework provide a convenient but difficult setting for this task, since the database is accessed without using SQL code, but rather through an object interface. This study is focused upon ORM-based applications that use Prisma with PostgreSQL and evaluates how much each piece of evidence helps to identify these problems.
 
-This chapter introduces the study on hybrid static and runtime analysis of ORM-based applications. It presents the background of the study, motivation, problem statement, limitations of existing work, research objectives, contributions, and overall organisation of the report.
+This chapter presents the study of hybrid static and runtime analysis of ORM-based applications. It presents the background of the study, motivation, problem statement, limitation of previous works, research questions, contributions and the overall organisation of the report.
 
 \section{Background of the Study}
-Most modern web applications store their data in a relational database and reach it through an ORM. The ORM lets a developer read and write database rows as ordinary objects of the programming language, and it generates the SQL statements at run time. This abstraction improves productivity, but it also hides the cost of each database access from the developer \cite{chen2014detecting,yang2018hownot}.
+Most web applications today make use of a relational database that they access through an ORM. An ORM can be used to load and store a row from the database as a simple object of the programming language, and it dynamically generates the SQL statements at runtime. This abstraction can help to improve productivity, but it hides the cost of each database access from the developer \cite{chen2014detecting,yang2018hownot}.
 
-Several well-known problems follow from this abstraction. The N+1 query problem occurs when a query is issued once for every element of a previously loaded collection. A missing index forces the database to scan a whole table for a filter that is used frequently. An unpaginated query loads every row of a table into memory. In addition to these performance problems, the data itself can degrade over time through unexpected NULL values, duplicate values, shifted value distributions and orphaned rows \cite{rahm2000data,abedjan2015profiling}.
+This abstraction gives rise to some well-known problems. When a collection of n elements is loaded and a further query is made for each element, so that n+1 queries are made in total, the N+1 query problem occurs. Without an index, the database will scan the whole table for a filter that is used often. An unpaginated query loads all of the rows of a table into memory. Apart from these performance problems, there are also data-quality problems that develop over time, such as unexpected NULL values, duplicated values, skewed value distributions and orphaned rows \cite{rahm2000data,abedjan2015profiling}.
 
-In Prisma, the database structure is described in a schema file named \rid{schema.prisma}, which declares the models, the relations and the indexes. This file is a static artifact stored in the source repository. The database, however, has its own actual structure, which can be read from its system catalog. The two are expected to agree, but migrations written by hand can make them diverge \cite{prisma_docs}.
+The structure of the database is described in a schema file called \rid{schema.prisma} in Prisma, which includes the declaration of the models, relations and indexes. This is a static file in the source repository. The actual shape of the database, however, can be read by a query to its system catalog. The two are expected to agree, although handwritten migrations can cause them to differ \cite{prisma_docs}.
 
 \begin{figure}[ht]
 \centering
@@ -27,21 +27,21 @@ In Prisma, the database structure is described in a schema file named \rid{schem
 \label{fig:ormpath}
 \end{figure}
 
-Figure \ref{fig:ormpath} illustrates the general path of a database access, in which an ORM call written in the application source is translated into SQL at run time and executed by the database. Evidence about a problem can therefore be collected at several points along this path.
+Figure \ref{fig:ormpath} shows a typical sequence of a database access, where an ORM call written in the application source is translated into SQL at run time and run by the database. Evidence regarding a problem can thus be gathered at multiple locations along this path.
 
-Static analysis examines the source code without executing it, whereas runtime analysis observes the queries that a running application issues. The two are complementary, since static analysis covers all code paths but cannot observe real behaviour, while runtime analysis observes real behaviour but only for the paths that are executed \cite{ernst2003static}. Thus in this study, static analysis, runtime analysis and statistical profiling of the data are combined and evaluated together.
+Static analysis is the process of analyzing the source code without running it, while runtime analysis monitors the queries which are issued by an active application. The two are complementary, because static analysis covers all code paths but not real behaviour, while runtime analysis observes real behaviour but only for the paths that are executed \cite{ernst2003static}. In this study, therefore, static analysis, runtime analysis and statistical profiling of the data are considered and analyzed together.
 
 \section{Motivation}
-Detecting database problems in ORM-based applications is challenging because the evidence is distributed across different places. An N+1 pattern is visible in the application source, a missing index depends on the schema, the cost of a query depends on run-time behaviour, and a data-quality problem is visible only in the stored rows.
+In ORM-based applications, it is not easy to detect database problems, because they are spread through various locations. An N+1 pattern exists in the application source, a missing index becomes apparent from the schema, the cost of a query is only apparent at run time, and a data-quality issue is only apparent in the stored rows.
 
-Another important challenge is that existing tools generally observe one side of the boundary between the application and the database. Database-side tools analyse SQL statements and query plans but cannot see the application code that issued them, while source-side tools analyse the code but cannot see the database \cite{dintyala2020sqlcheck,yang2018hownot}.
+Also important is that the tools that exist today tend to monitor one side of the boundary between the application and the database. Database-side tools analyse SQL statements and query plans, but are unable to view the application code that generated those statements, and source-side tools analyse the code but are unable to view the database \cite{dintyala2020sqlcheck,yang2018hownot}.
 
-A further challenge is the reliability of findings. Static analysis tools are known to lose the trust of developers when they report too many false positives \cite{johnson2013why,sadowski2018lessons}. A finding that is supported by several independent sources of evidence is expected to be more reliable than a finding derived from one source. These differences motivate a comparative analysis of evidence layers and of their combination through a correlation engine.
+Another challenge is the dependability of the findings. Static analysis tools are known to lose the trust of developers when they report too many false positives \cite{johnson2013why,sadowski2018lessons}. A finding based on multiple, independent sources of evidence is expected to be more reliable than a finding based on one source. These differences drive a comparative analysis of evidence layers, as well as of their combination via a correlation engine.
 
 \section{Problem Statement}
-Detection of database problems involves deciding, from the available evidence, whether a given location in an application contains a performance or data-quality defect. However, the relationship between a single source of evidence and the actual problem is incomplete, because each source observes only a part of the system. Sources can also disagree, for example when the schema file declares no index on a column but the database has one.
+Detection of database problems is the process of determining, based on the evidence, whether a particular spot in an application has a performance or data-quality defect. But the connection between one source of evidence and the real problem is incomplete, as each evidence source sees only a partial picture. The sources may also differ, such as when the schema file does not declare an index on a column, but the database has one.
 
-Some evidence is available from the source repository alone, whereas other evidence requires database credentials or instrumentation of a running application. Therefore, it is important to evaluate different evidence configurations under a common experimental framework and determine their relative detection performance, false positives and analysis overhead, including how much can be detected with no database connection at all.
+Some evidence is available from the source repository alone, while other evidence needs database credentials or instrumentation of a running application. Hence, different configurations of evidence should be evaluated under the same experimental conditions, comparing their detection performance, false positives and analysis overhead, including what can be detected without a database connection.
 
 \section{Limitation of the Existing Work}
 The limitations of existing approaches for detecting database problems in ORM-based applications can be summarised as follows:
@@ -56,19 +56,19 @@ The limitations of existing approaches for detecting database problems in ORM-ba
 \section{Objectives}
 The objectives of this project are:
 \begin{enumerate}
-    \item To design and implement a hybrid static and runtime analysis framework that detects database performance and data-quality problems in ORM-based applications.
-    \item To correlate evidence from application source code, SQL, the declared schema, the actual schema, runtime query behaviour and data-quality statistics into single scored findings.
-    \item To compare evidence configurations using precision, recall, F1 score and false-positive rate, while analyzing their detection latency and analysis overhead.
+    \item To design and implement a framework that combines static and runtime analysis to detect database performance and data-quality problems in ORM-based applications.
+    \item To relate evidence from application source code, SQL, the declared schema, the actual schema, runtime query behaviour and data-quality statistics into single scored findings.
+    \item To compare evidence configurations with precision, recall, F1 score and false-positive rate, and to measure their detection latency and analysis overhead.
 \end{enumerate}
 
 This study also answers the following research questions:
 \begin{enumerate}
-    \item \textbf{RQ1:} How effectively can a hybrid static and runtime framework detect database performance and data-quality problems in ORM-based applications?
-    \item \textbf{RQ2:} Does ORM-aware source analysis detect problems that SQL analysis alone misses?
-    \item \textbf{RQ3:} Does combining static analysis with runtime behaviour improve precision and recall?
-    \item \textbf{RQ4:} Can statistical anomaly detection identify unexpected changes in query behaviour and data characteristics?
-    \item \textbf{RQ5:} What trade-offs exist between detection accuracy, false positives and analysis overhead?
-    \item \textbf{RQ6:} To what extent does the declared schema of an ORM diverge from the actual schema of the database, and what does that divergence cost findings derived from the declared schema alone?
+    \item \textbf{RQ1:} How effective is a hybrid static and runtime method to identify performance and data-quality problems in ORM-based applications?
+    \item \textbf{RQ2:} Does ORM-aware source analysis find issues that are missed by SQL analysis?
+    \item \textbf{RQ3:} Is it possible to obtain better precision and recall when static analysis is used together with runtime behaviour?
+    \item \textbf{RQ4:} Is it possible to detect unexpected changes in query behaviour and data characteristics using statistical anomaly detection?
+    \item \textbf{RQ5:} What are the pros and cons of balancing detection accuracy, false positives and false negatives against analysis overhead?
+    \item \textbf{RQ6:} What is the gap between the declared schema of an ORM and the actual schema of the database and what is the price of that mismatch when trying to obtain results from the declared schema only?
 \end{enumerate}
 
 \section{Contribution}
@@ -83,12 +83,6 @@ This study also answers the following research questions:
 \end{itemize}
 
 \section{Project Outline}
-The remainder of this project report is organized into five chapters. Chapter 1 introduces the study by presenting the background, motivation, problem statement, limitations of existing work, objectives, contributions, and overall project outline.
+The rest of this project report is divided into 5 chapters. This study is introduced in Chapter 1. The literature review on ORM anti-patterns, SQL and schema analysis, runtime analysis, data-quality profiling and LLM-based analysis and the research gap are presented in Chapter 2.
 
-Chapter 2 presents the literature review. It discusses related studies on ORM performance anti-patterns, SQL and schema analysis, runtime analysis, data-quality profiling and LLM-based analysis, followed by a comparison of existing approaches and identification of the research gap.
-
-Chapter 3 describes the methodology used in this study. It presents the test applications, ground-truth injection, the six evidence layers, the correlation engine, the LLM-based detection approach, the system architecture, the screens of the implemented system, and the evaluation metrics and statistical tests used for performance assessment.
-
-Chapter 4 presents the experimental results and discussion. It analyzes the performance of the seven evidence configurations using precision, recall, F1 score, false-positive rate, detection latency and analysis overhead. The contribution of each evidence layer, the collector overhead and the real-world validation are also presented.
-
-Chapter 5 concludes the study by summarizing the main findings and discussing the limitations of the proposed framework. Finally, possible directions for future research are presented, including labelling of real-world findings, additional runtime rules, further ORMs, and evaluation of the LLM-based approach.
+Chapter 3 describes the methodology, including the test applications, ground-truth injection, the six evidence layers, the correlation engine, the system architecture, the implemented system and the evaluation metrics. The results of the seven evidence configurations, contribution of each layer, collector overhead and real-world validation are presented in Chapter 4. The study is summarized in Chapter 5 along with its limitations and directions for future work.
