@@ -3,7 +3,7 @@
 \section{Overview}
 Detecting database issues is a significant research field whose goal is to automatically detect performance and data-quality issues in software before they impact its users. Apps developed using an Object-Relational Mapping (ORM) framework provide a convenient but difficult setting for this task, since the database is accessed without using SQL code, but rather through an object interface. This study is focused upon ORM-based applications that use Prisma with PostgreSQL and evaluates how much each piece of evidence helps to identify these problems.
 
-This chapter presents the study of hybrid static and runtime analysis of ORM-based applications. It presents the background of the study, motivation, problem statement, limitation of previous works, research questions, contributions and the overall organisation of the report.
+This chapter presents the study of hybrid static and runtime analysis of ORM-based applications. It presents the background of the study, motivation, problem statement, research questions, contributions and the overall organisation of the report.
 
 \section{Background of the Study}
 Most web applications today make use of a relational database that they access through an ORM. An ORM can be used to load and store a row from the database as a simple object of the programming language, and it dynamically generates the SQL statements at runtime. This abstraction can help to improve productivity, but it hides the cost of each database access from the developer \cite{chen2014detecting,yang2018hownot}.
@@ -43,16 +43,6 @@ Detection of database problems is the process of determining, based on the evide
 
 Some evidence is available from the source repository alone, while other evidence needs database credentials or instrumentation of a running application. Hence, different configurations of evidence should be evaluated under the same experimental conditions, comparing their detection performance, false positives and analysis overhead, including what can be detected without a database connection.
 
-\section{Limitation of the Existing Work}
-The limitations of existing approaches for detecting database problems in ORM-based applications can be summarised as follows:
-\begin{itemize}
-    \item SQL-based analysis tools generally operate on SQL text or on the database side, and therefore cannot observe ORM calls in application code, where the SQL is generated only at run time.
-    \item Static ORM analysis approaches detect anti-patterns in source code, but their findings are not verified against the actual database schema or against the observed run-time behaviour.
-    \item Runtime monitoring tools detect repeated queries in real traffic, but they reason about neither the schema nor the characteristics of the stored data.
-    \item The declared schema and the actual schema are usually treated as one source. Therefore, the divergence between them, and its effect on findings derived from the declared schema alone, is rarely measured.
-    \item Evidence layers are often evaluated separately. Therefore, a controlled comparison of what each layer contributes when layers are combined is not commonly available \cite{shao2020database}.
-\end{itemize}
-
 \section{Objectives}
 The objectives of this project are:
 \begin{enumerate}
@@ -67,22 +57,10 @@ This study also answers the following research questions:
     \item \textbf{RQ2:} Does ORM-aware source analysis find issues that are missed by SQL analysis?
     \item \textbf{RQ3:} Is it possible to obtain better precision and recall when static analysis is used together with runtime behaviour?
     \item \textbf{RQ4:} Is it possible to detect unexpected changes in query behaviour and data characteristics using statistical anomaly detection?
-    \item \textbf{RQ5:} What are the pros and cons of balancing detection accuracy, false positives and false negatives against analysis overhead?
-    \item \textbf{RQ6:} What is the gap between the declared schema of an ORM and the actual schema of the database and what is the price of that mismatch when trying to obtain results from the declared schema only?
-\end{enumerate}
+    \item \textbf{RQ5:} What are the pros and cons of balancing detection accuracy, false positives and false negatives against analysis overhead?\end{enumerate}
 
 \section{Contribution}
-\begin{itemize}
-    \item Provides a hybrid framework, named DBInsight, that collects evidence from six layers of a Prisma/PostgreSQL application.
-    \item Considers both evidence that is available from the source repository alone and evidence that requires a database connection.
-    \item Investigates a correlation engine in which competing hypotheses about the same location are scored from supporting and contradicting evidence.
-    \item Compares seven evidence configurations using standard performance metrics, statistical tests and analysis overhead on a ground truth of 46 injected problems.
-    \item Analyses the strengths and limitations of each evidence layer, including a layer that did not improve detection.
-    \item Examines the divergence between the declared schema and the actual schema as two separate sources of evidence.
-    \item Provides a dashboard that presents each finding with its evidence chain, together with an AI explanation layer that cannot alter the findings.
-\end{itemize}
+This study presents DBInsight, a hybrid framework to collect evidence from six layers of a Prisma/PostgreSQL application, including evidence that can be retrieved from the source repository alone and evidence that needs to be retrieved from the database. Its correlation engine evaluates the score of hypotheses which compete with each other in the same location based on supporting and conflicting evidence, and the declared schema and the actual schema are maintained as two different sources to investigate the difference between them. Strengths and weaknesses of each layer are investigated by means of standard performance measures, statistical tests and analysis overhead and by comparing seven evidence configurations against a ground truth of 46 injected problems, which revealed one layer that did not enhance detection. The study also offers a dashboard that showcases each finding, accompanied by an evidence chain, and also offers an explanation layer powered by AI that cannot affect the findings.
 
 \section{Project Outline}
-The rest of this project report is divided into 5 chapters. This study is introduced in Chapter 1. The literature review on ORM anti-patterns, SQL and schema analysis, runtime analysis, data-quality profiling and LLM-based analysis and the research gap are presented in Chapter 2.
-
-Chapter 3 describes the methodology, including the test applications, ground-truth injection, the six evidence layers, the correlation engine, the system architecture, the implemented system and the evaluation metrics. The results of the seven evidence configurations, contribution of each layer, collector overhead and real-world validation are presented in Chapter 4. The study is summarized in Chapter 5 along with its limitations and directions for future work.
+The rest of this project report is divided into 5 chapters. This study is introduced in Chapter 1. The literature review about ORM anti-patterns, SQL and schema analysis, runtime analysis, data-quality profiling and LLM-based analysis, and the research gap are provided in Chapter 2. The methodology is described in detail in Chapter 3, which includes the test applications, the ground-truth injection, the six evidence layers, the correlation engine, the system architecture, the implemented system and the evaluation metrics. Chapter 4 presents the results of the seven configurations of evidence, the contribution of each layer and the collector overhead, and also the real-world validation. Chapter 5 provides a summary of the study, its limitations and suggestions for future work.
