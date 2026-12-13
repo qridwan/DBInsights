@@ -327,9 +327,55 @@ The pool of TypeScript repositories on GitHub carrying the Prisma topic containe
     \label{tab:realworld}
 \end{table}
 
-These results are not yet annotated. No real-world precision is therefore reported here, and the numbers in Table \ref{tab:realworld} are not an indication of the number of correct findings.
+The 30 repositories of the study set are listed in Table \ref{tab:studyset} along with the commit they were analyzed at, the number of models they contained in their schemas, the number of Prisma operations the analyzer was able to find and the number of findings. The selection protocol, the decision for every examined repository and all 1,221 findings are available in the project repository \cite{dbinsight_realworld}.
 
-There is also a gap in coverage for the validation. In 5 repositories, the analyzer found no Prisma operation whatsoever, but a text search reveals 10 or more calls which are similar to Prisma operations in 4 of them. The causes observed in these projects include a client imported from a workspace package which requires the installation of dependencies to be resolved, a service class that extends the Prisma client, and a client wrapped in a factory. So, zero findings do not necessarily mean that the code is clean.
+{\small
+\begin{longtable}{p{0.6cm}p{6.2cm}p{1.4cm}p{1.1cm}p{1.6cm}p{1.3cm}}
+\caption{The 30 open-source repositories of the study set}
+\label{tab:studyset} \\
+      \hline
+      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
+\endfirsthead
+      \hline
+      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
+\endhead
+      1 & \url{github.com/AstorisTheBrave/Rostra} & \rid{6a7e5ec} & 65 & 251 & 34 \\ \hline
+      2 & \url{github.com/ChrisDANG-data/Household-Finance-AI} & \rid{0ddf797} & 11 & 6 & 4 \\ \hline
+      3 & \url{github.com/DenGian/concord} & \rid{b9ba781} & 7 & 46 & 2 \\ \hline
+      4 & \url{github.com/FurlPay/furlpay-bot} & \rid{5c2034a} & 55 & 907 & 154 \\ \hline
+      5 & \url{github.com/Hereetria/shearcraft-booking} & \rid{993dfa4} & 8 & 0 & 0 \\ \hline
+      6 & \url{github.com/JENILP07/srsm_service-request-management-system} & \rid{1f3ed2a} & 13 & 26 & 10 \\ \hline
+      7 & \url{github.com/JonathanSolvesProblems/bloom} & \rid{c27fecd} & 6 & 88 & 8 \\ \hline
+      8 & \url{github.com/KatkamKoushik/guardai} & \rid{75108e6} & 8 & 23 & 6 \\ \hline
+      9 & \url{github.com/MuratOfficial/pathlogs} & \rid{6f6e4ab} & 31 & 397 & 92 \\ \hline
+      10 & \url{github.com/Praashh/Helix} & \rid{8ac6c22} & 4 & 31 & 6 \\ \hline
+      11 & \url{github.com/Shramkoweb/Portfolio} & \rid{d59380c} & 2 & 7 & 3 \\ \hline
+      12 & \url{github.com/Yuceldayan/academix-2.0} & \rid{1707604} & 8 & 41 & 0 \\ \hline
+      13 & \url{github.com/ahmedabbas52233-a11y/NexMart} & \rid{ce6b8f5} & 11 & 86 & 17 \\ \hline
+      14 & \url{github.com/albincsergo/mentat-markets} & \rid{cdec769} & 31 & 30 & 8 \\ \hline
+      15 & \url{github.com/baiwumm/vue3-admin} & \rid{9dc1161} & 10 & 0 & 0 \\ \hline
+      16 & \url{github.com/bhanu87777/StockPilot-Inventory-Management-System} & \rid{436e8ab} & 17 & 164 & 82 \\ \hline
+      17 & \url{github.com/bhavinvirani/habit-tracker-with-openclaw} & \rid{c9fff47} & 19 & 330 & 156 \\ \hline
+      18 & \url{github.com/calcom/cal.diy} & \rid{54343aa} & 100 & 488 & 134 \\ \hline
+      19 & \url{github.com/erarbazansari/strikes-community} & \rid{034efa7} & 7 & 0 & 0 \\ \hline
+      20 & \url{github.com/fletchertyler914/food-delivery} & \rid{8108d41} & 9 & 11 & 4 \\ \hline
+      21 & \url{github.com/haakonhelmenrusas/Bueboka-website} & \rid{060b8e0} & 14 & 104 & 36 \\ \hline
+      22 & \url{github.com/ibam28/erp-automation-platform} & \rid{08e2232} & 19 & 13 & 0 \\ \hline
+      23 & \url{github.com/kamenarov/krawlify-app} & \rid{99283a1} & 9 & 77 & 17 \\ \hline
+      24 & \url{github.com/mike840609/assets_tracker} & \rid{fec013a} & 20 & 109 & 18 \\ \hline
+      25 & \url{github.com/mohammed-bahumaish/prisma-editor} & \rid{fdd40d4} & 6 & 6 & 0 \\ \hline
+      26 & \url{github.com/pdovhomilja/nextcrm-app} & \rid{b46b563} & 84 & 994 & 284 \\ \hline
+      27 & \url{github.com/pphilfre/markup} & \rid{4f4000b} & 8 & 42 & 4 \\ \hline
+      28 & \url{github.com/riigait/ims} & \rid{969256b} & 25 & 439 & 142 \\ \hline
+      29 & \url{github.com/samwduncan/RowLab} & \rid{2c8ecf6} & 74 & 0 & 0 \\ \hline
+      30 & \url{github.com/sixP-NaraKa/chatty} & \rid{012eee3} & 8 & 0 & 0 \\ \hline
+       & Total & & & 4,716 & 1,221 \\ \hline
+\end{longtable}
+}
+
+The study set was prepared in a way that no one was failed during analysis of the study by the analyzer (All 30 repositories were analyzed, 4,716 Prisma operations were found and 1,221 findings were published). The rules precision is evaluated based on the benchmark where all problems are known apriori and these findings are reported as counts.
+
+The validation also indicates at what point the coverage of the analyzer is exhausted. Ten or more calls similar to Prisma operations were found in five repositories and a text search was performed after no Prisma operation could be found on the other five. These are cases where a client is imported from a workspace package, where all of its dependencies must be installed for the service to be resolved, a service class wrapping the Prisma client, or a client wrapped in a factory. These patterns determine what is analyzed with the type-based analysis and, as a consequence, a repository with no findings does not automatically have no issues.
 
 \subsection{Application to Further Projects}
 Besides the open-source study set, the implemented system was used via its dashboard to scan six additional real projects, three of which were from a local folder and three from a Git address. As there was no running database for these projects, they were analyzed using the repository-based layers only. The dashboard gives an overview of the two test applications and the six scanned projects, as shown in Figure \ref{fig:snapprojects}.
