@@ -296,8 +296,4 @@ Analysis overhead is recorded as the CPU time and the wall time of a run. Also, 
 
 \textbf{Statistical Tests:}
 
-The system under test is deterministic, meaning that the accuracy of a configuration is the same on every repetition of the test. The uncertainty of the accuracy is thus due to the limited number of problems (46). Confidence intervals are calculated as 95\% bootstrap intervals over the problems \cite{efron1993introduction}, and paired comparisons of two configurations are made using the exact McNemar test on the result for each problem \cite{mcnemar1947note}.
-
-The Wilcoxon signed-rank test \cite{wilcoxon1945individual} is used to compare the timing between repetitions, and Cliff's delta \cite{cliff1993dominance} is used to report effect sizes. Four comparisons are specified beforehand and corrected as one family using the Holm procedure \cite{holm1979simple}: B1 vs B2, B2 vs C1, C1 vs C2 and A vs C3. A proportion is reported using the Wilson interval \cite{wilson1927probable}.
-
-The final numerical results, the comparison of the configurations and the comparative discussion are found in Chapter 4.
+The system being deterministic, the accuracy remains the same from one repetition to the next and the uncertainty is only due to the limited number of problems (46). Thus, 95\% bootstrap intervals over the problems are presented \cite{efron1993introduction} and, in order to compare two configurations, the exact McNemar test is applied to the per-problem results \cite{mcnemar1947note}. The Wilcoxon signed-rank test \cite{wilcoxon1945individual} is used to compare timings, with Cliff's delta as the effect size \cite{cliff1993dominance}. The four pre-specified comparisons (B1 vs B2, B2 vs C1, C1 vs C2 and A vs C3) are corrected as one family using the Holm procedure \cite{holm1979simple} and proportions are presented with the Wilson interval \cite{wilson1927probable}. The results are presented in Chapter 4.
