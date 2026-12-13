@@ -1,0 +1,772 @@
+{
+  "discoverer": {
+    "provider": "groq",
+    "model": "qwen/qwen3.8-27b",
+    "calls": 25,
+    "input_tokens": 17167,
+    "output_tokens": 1848,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "costUsd": null
+  },
+  "verifier": {
+    "provider": "groq",
+    "model": "qwen/qwen3.8-27b",
+    "calls": 10,
+    "input_tokens": 3472,
+    "output_tokens": 839,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "costUsd": null
+  },
+  "pooled": {
+    "tp": 10,
+    "fp": 0,
+    "fn": 36,
+    "duplicates": 0,
+    "precision": 1.0,
+    "recall": 0.21739130434782608,
+    "f1": 0.3571428571428571
+  },
+  "byProblemType": {
+    "n_plus_one": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8
+    },
+    "missing_index": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "excessive_relation_loading": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "repeated_identical_query": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "unpaginated_find_many": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "duplicates": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "null_spike": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "duplicate_spike": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "distribution_shift": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "orphaned_foreign_key": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "index_not_declared": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "declared_index_not_applied": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    }
+  },
+  "apps": [
+    {
+      "app": "ecommerce",
+      "windows": 12,
+      "failedWindows": 0,
+      "seconds": 43.66886970796622,
+      "errors": [],
+      "score": {
+        "app": "ecommerce",
+        "perProblemType": [
+          {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "duplicates": 0,
+            "problemType": "n_plus_one",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "missing_index",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "excessive_relation_loading",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "repeated_identical_query",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "duplicates": 0,
+            "problemType": "unpaginated_find_many",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "problemType": "null_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "duplicate_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "distribution_shift",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "orphaned_foreign_key",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "index_not_declared",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "declared_index_not_applied",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "perCategory": [
+          {
+            "tp": 6,
+            "fp": 0,
+            "fn": 9,
+            "duplicates": 0,
+            "category": "performance",
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714285714285715
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 9,
+            "duplicates": 0,
+            "category": "data_quality",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "category": "schema_divergence",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "aggregate": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 20,
+          "duplicates": 0,
+          "precision": 1.0,
+          "recall": 0.23076923076923078,
+          "f1": 0.375
+        },
+        "matches": [
+          {
+            "entryId": "ecom-n1-02",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/categories/overview/route.ts",
+            "line": 21,
+            "fingerprint": "llm:982efc234b2cfdef"
+          },
+          {
+            "entryId": "ecom-n1-03",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/orders/[id]/invoice/route.ts",
+            "line": 28,
+            "fingerprint": "llm:8070db4d46e20212"
+          },
+          {
+            "entryId": "ecom-n1-01",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/orders/recent/route.ts",
+            "line": 18,
+            "fingerprint": "llm:fbc2cc5e1c854070"
+          },
+          {
+            "entryId": "ecom-up-01",
+            "ruleId": "MISSING_PAGINATION",
+            "file": "src/app/api/products/export/route.ts",
+            "line": 10,
+            "fingerprint": "llm:4bc11366d9e2ac50"
+          },
+          {
+            "entryId": "ecom-up-03",
+            "ruleId": "MISSING_PAGINATION",
+            "file": "src/app/api/products/sitemap/route.ts",
+            "line": 9,
+            "fingerprint": "llm:e250413539863e4f"
+          },
+          {
+            "entryId": "ecom-up-02",
+            "ruleId": "MISSING_PAGINATION",
+            "file": "src/app/api/stats/revenue/route.ts",
+            "line": 16,
+            "fingerprint": "llm:9a3584c7d69a4872"
+          }
+        ],
+        "missed": [
+          "ecom-div-01",
+          "ecom-div-02",
+          "ecom-dq-dup-01",
+          "ecom-dq-null-01",
+          "ecom-dq-null-02",
+          "ecom-dq-orphan-01",
+          "ecom-dq-orphan-02",
+          "ecom-dq-orphan-03",
+          "ecom-dq-shift-01",
+          "ecom-dq-shift-02",
+          "ecom-dq-shift-03",
+          "ecom-ex-01",
+          "ecom-ex-02",
+          "ecom-ex-03",
+          "ecom-mi-01",
+          "ecom-mi-02",
+          "ecom-mi-03",
+          "ecom-rq-01",
+          "ecom-rq-02",
+          "ecom-rq-03"
+        ],
+        "falsePositives": [],
+        "duplicates": []
+      },
+      "findings": [
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/categories/overview/route.ts",
+          "line": 21,
+          "endLine": 21,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "The code iterates over the `categories` array and executes a separate `prisma.product.findMany` query for each category inside a `Promise.all`. This results in N+1 database queries (1 for categories + N for products) instead of a single batched query that fetches products for all category IDs at once.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const items = await Promise.all(\n    categories.map(async (category) => ({\n      ...category,\n      products: await prisma.product.findMany({\n        where: { categoryId: category.id },\n        orderBy: [{ createdAt: \"desc\" }, { id: \"desc\" }],\n        take: PRODUCTS_PER_CATEGORY,\n        select: { id: true, name: true, priceCents: true },\n      }),\n    })),\n  );",
+              "file": "src/app/api/categories/overview/route.ts",
+              "line": 21
+            }
+          ],
+          "fingerprint": "llm:982efc234b2cfdef",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/orders/[id]/invoice/route.ts",
+          "line": 28,
+          "endLine": 28,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "The code iterates over `order.items` and performs a separate `prisma.product.findUnique` database call for each item inside the loop. This results in N+1 queries instead of a single batched query (e.g., using `findMany` with an `in` filter on the product IDs).",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "for (const item of order.items) {\n    const product = await prisma.product.findUnique({\n      where: { id: item.productId },\n      select: { sku: true, name: true },\n    });\n    lines.push({\n      sku: product?.sku ?? null,\n      name: product?.name ?? \"Unknown product\",",
+              "file": "src/app/api/orders/[id]/invoice/route.ts",
+              "line": 28
+            }
+          ],
+          "fingerprint": "llm:8070db4d46e20212",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/orders/recent/route.ts",
+          "line": 18,
+          "endLine": 18,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "The code loops over the results of the `orders` query and executes a separate `prisma.customer.findUnique` database call for each order to fetch the associated customer. This results in N+1 queries instead of a single batched query or a join.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "for (const order of orders) {\n    const customer = await prisma.customer.findUnique({\n      where: { id: order.customerId },\n      select: { id: true, name: true, email: true },\n    });\n    items.push({ ...order, customer });\n  }",
+              "file": "src/app/api/orders/recent/route.ts",
+              "line": 18
+            }
+          ],
+          "fingerprint": "llm:fbc2cc5e1c854070",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "MISSING_PAGINATION",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "file": "src/app/api/products/export/route.ts",
+          "line": 10,
+          "endLine": 14,
+          "title": "Missing Pagination (LLM-detected)",
+          "body": "The query fetches the entire product catalogue with no limit, offset, or cursor, which can return an unbounded number of rows and cause memory or timeout issues as the catalogue grows.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const products = await prisma.product.findMany({\n    orderBy: { sku: \"asc\" },\n    select: {\n      sku: true,\n      name: true,\n      priceCents: true,\n      stock: true,\n      category: { select: { name: true } },\n    },\n  });",
+              "file": "src/app/api/products/export/route.ts",
+              "line": 10
+            }
+          ],
+          "fingerprint": "llm:4bc11366d9e2ac50",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "MISSING_PAGINATION",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "file": "src/app/api/products/sitemap/route.ts",
+          "line": 9,
+          "endLine": 13,
+          "title": "Missing Pagination (LLM-detected)",
+          "body": "The query fetches all products with no limit, offset, or cursor, so the result set grows unboundedly with the number of products, which can cause excessive memory usage and slow response times for the sitemap endpoint.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const products = await prisma.product.findMany({\n    orderBy: { createdAt: \"asc\" },\n    select: { id: true, updatedAt: true },\n  });",
+              "file": "src/app/api/products/sitemap/route.ts",
+              "line": 9
+            }
+          ],
+          "fingerprint": "llm:e250413539863e4f",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "MISSING_PAGINATION",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "file": "src/app/api/stats/revenue/route.ts",
+          "line": 16,
+          "endLine": 20,
+          "title": "Missing Pagination (LLM-detected)",
+          "body": "The query fetches all non-cancelled orders since a date that can be up to 365 days in the past, with no limit, offset, or cursor. For a high-volume store this can return an unbounded number of rows into memory, risking memory exhaustion and slow responses. The aggregation should be done in the database (e.g., a grouped sum) or the result set should be bounded.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const orders = await prisma.order.findMany({\n    where: { createdAt: { gte: since }, status: { not: OrderStatus.CANCELLED } },\n    select: { createdAt: true, totalCents: true },\n  });",
+              "file": "src/app/api/stats/revenue/route.ts",
+              "line": 16
+            }
+          ],
+          "fingerprint": "llm:9a3584c7d69a4872",
+          "detector": "llm"
+        }
+      ]
+    },
+    {
+      "app": "blog",
+      "windows": 13,
+      "failedWindows": 0,
+      "seconds": 76.30189054098446,
+      "errors": [],
+      "score": {
+        "app": "blog",
+        "perProblemType": [
+          {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "problemType": "n_plus_one",
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "missing_index",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "excessive_relation_loading",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "repeated_identical_query",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "duplicates": 0,
+            "problemType": "unpaginated_find_many",
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "null_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "problemType": "duplicate_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "index_not_declared",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "declared_index_not_applied",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "perCategory": [
+          {
+            "tp": 4,
+            "fp": 0,
+            "fn": 11,
+            "duplicates": 0,
+            "category": "performance",
+            "precision": 1.0,
+            "recall": 0.26666666666666666,
+            "f1": 0.4210526315789474
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "category": "data_quality",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "category": "schema_divergence",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "aggregate": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 16,
+          "duplicates": 0,
+          "precision": 1.0,
+          "recall": 0.2,
+          "f1": 0.33333333333333337
+        },
+        "matches": [
+          {
+            "entryId": "blog-up-02",
+            "ruleId": "MISSING_PAGINATION",
+            "file": "src/app/api/comments/export/route.ts",
+            "line": 10,
+            "fingerprint": "llm:392ddc63f279ee40"
+          },
+          {
+            "entryId": "blog-up-03",
+            "ruleId": "MISSING_PAGINATION",
+            "file": "src/app/api/search-index/route.ts",
+            "line": 10,
+            "fingerprint": "llm:6cead4429e7b6037"
+          },
+          {
+            "entryId": "blog-up-01",
+            "ruleId": "MISSING_PAGINATION",
+            "file": "src/app/api/sitemap/route.ts",
+            "line": 10,
+            "fingerprint": "llm:362fc5e4e082cb66"
+          },
+          {
+            "entryId": "blog-n1-03",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/tags/[slug]/posts/route.ts",
+            "line": 21,
+            "fingerprint": "llm:8c1ec621df3ecc1e"
+          }
+        ],
+        "missed": [
+          "blog-div-01",
+          "blog-div-02",
+          "blog-dq-dup-01",
+          "blog-dq-dup-02",
+          "blog-dq-null-01",
+          "blog-ex-01",
+          "blog-ex-02",
+          "blog-ex-03",
+          "blog-mi-01",
+          "blog-mi-02",
+          "blog-mi-03",
+          "blog-n1-01",
+          "blog-n1-02",
+          "blog-rq-01",
+          "blog-rq-02",
+          "blog-rq-03"
+        ],
+        "falsePositives": [],
+        "duplicates": []
+      },
+      "findings": [
+        {
+          "schemaVersion": 2,
+          "ruleId": "MISSING_PAGINATION",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "file": "src/app/api/comments/export/route.ts",
+          "line": 10,
+          "endLine": 14,
+          "title": "Missing Pagination (LLM-detected)",
+          "body": "The query fetches all comments with no limit, offset, or cursor, which can return an unbounded number of rows as the table grows.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const comments = await prisma.comment.findMany({\n    orderBy: { createdAt: \"asc\" },\n    select: {\n      id: true,\n      authorName: true,\n      authorEmail: true,\n      body: true,\n      createdAt: true,\n      post: { select: { slug: true } },\n    },\n  });",
+              "file": "src/app/api/comments/export/route.ts",
+              "line": 10
+            }
+          ],
+          "fingerprint": "llm:392ddc63f279ee40",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "MISSING_PAGINATION",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "file": "src/app/api/search-index/route.ts",
+          "line": 10,
+          "endLine": 14,
+          "title": "Missing Pagination (LLM-detected)",
+          "body": "The query fetches all published posts with no limit, offset, or cursor, so the result set grows unboundedly with the number of posts.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const posts = await prisma.post.findMany({\n    where: { status: PostStatus.PUBLISHED },\n    select: {\n      slug: true,\n      title: true,\n      excerpt: true,\n      tags: { select: { tag: { select: { name: true } } } },\n    },\n  });",
+              "file": "src/app/api/search-index/route.ts",
+              "line": 10
+            }
+          ],
+          "fingerprint": "llm:6cead4429e7b6037",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "MISSING_PAGINATION",
+          "severity": "MEDIUM",
+          "confidence": "HIGH",
+          "file": "src/app/api/sitemap/route.ts",
+          "line": 10,
+          "endLine": 14,
+          "title": "Missing Pagination (LLM-detected)",
+          "body": "The query fetches all published posts with no limit, offset, or cursor. As the number of posts grows, this will return an unbounded number of rows, potentially causing memory issues and slow responses for the sitemap generator.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const posts = await prisma.post.findMany({\n    where: { status: PostStatus.PUBLISHED },\n    orderBy: { publishedAt: \"desc\" },\n    select: { slug: true, updatedAt: true },\n  });",
+              "file": "src/app/api/sitemap/route.ts",
+              "line": 10
+            }
+          ],
+          "fingerprint": "llm:362fc5e4e082cb66",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/tags/[slug]/posts/route.ts",
+          "line": 21,
+          "endLine": 21,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "The code iterates over the `links` array and executes a separate `prisma.post.findUnique` query for each item. This results in N+1 database queries instead of a single batched query (e.g., using `findMany` with an `in` filter on the IDs).",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "  const posts = [];\n  for (const link of links) {\n    const post = await prisma.post.findUnique({\n      where: { id: link.postId },\n      select: { id: true, title: true, slug: true, excerpt: true, status: true, publishedAt: true },\n    });\n    if (post?.status === PostStatus.PUBLISHED) posts.push(post);\n  }",
+              "file": "src/app/api/tags/[slug]/posts/route.ts",
+              "line": 21
+            }
+          ],
+          "fingerprint": "llm:8c1ec621df3ecc1e",
+          "detector": "llm"
+        }
+      ]
+    }
+  ]
+}

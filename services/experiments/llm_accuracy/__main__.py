@@ -1,8 +1,8 @@
 """The accuracy comparison (M9.5).
 
     python -m experiments.llm_accuracy run [--out report.json]
-                                            [--discoverer-provider anthropic|deepseek]
-                                            [--verifier-provider anthropic|deepseek]
+                                            [--discoverer-provider NAME] [--discoverer-model M]
+                                            [--verifier-provider NAME] [--verifier-model M]
 
 Needs a real provider: `ANTHROPIC_API_KEY` (`uv sync --extra explain`) and/or
 `DEEPSEEK_API_KEY` (`uv sync --extra deepseek`), matching whichever `--*-provider` you pick.
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from analyzers.llm.pricing import summarize
-from analyzers.llm.provider import build_provider
+from analyzers.llm.provider import PROVIDER_NAMES, build_provider
 
 from .manifest import discover_cases
 from .scorer import CaseOutcome, score_all, score_by_group
@@ -53,8 +53,8 @@ def _run(args: argparse.Namespace) -> int:
         return 1
     _log(f"{len(cases)} fixture cases ...")
 
-    discoverer = build_provider(args.discoverer_provider)
-    verifier = build_provider(args.verifier_provider)
+    discoverer = build_provider(args.discoverer_provider, args.discoverer_model)
+    verifier = build_provider(args.verifier_provider, args.verifier_model)
     outcomes = score_all(discoverer, verifier, cases)
     groups = score_by_group(outcomes)
 
@@ -102,12 +102,10 @@ def main(argv: list[str] | None = None) -> int:
         "--fixtures-source-rules", type=Path, default=DEFAULT_FIXTURES_SOURCE_RULES
     )
     run_parser.add_argument("--out", type=Path, help="write the JSON report here")
-    run_parser.add_argument(
-        "--discoverer-provider", choices=("anthropic", "deepseek"), default="anthropic"
-    )
-    run_parser.add_argument(
-        "--verifier-provider", choices=("anthropic", "deepseek"), default="anthropic"
-    )
+    run_parser.add_argument("--discoverer-provider", choices=PROVIDER_NAMES, default="anthropic")
+    run_parser.add_argument("--discoverer-model", help="override the provider's default model")
+    run_parser.add_argument("--verifier-provider", choices=PROVIDER_NAMES, default="anthropic")
+    run_parser.add_argument("--verifier-model", help="override the provider's default model")
 
     args = parser.parse_args(argv)
     if args.command == "run":

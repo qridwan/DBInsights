@@ -3,8 +3,8 @@
     python -m experiments.llm_stability run [--repetitions 5] [--max-windows 50]
                                              [--source-dir PATH] [--out report.json]
                                              [--threshold 0.9]
-                                             [--discoverer-provider anthropic|deepseek]
-                                             [--verifier-provider anthropic|deepseek]
+                                             [--discoverer-provider NAME] [--discoverer-model M]
+                                             [--verifier-provider NAME] [--verifier-model M]
 
 Needs a real provider: `ANTHROPIC_API_KEY` (`uv sync --extra explain`) and/or
 `DEEPSEEK_API_KEY` (`uv sync --extra deepseek`), matching whichever `--*-provider` you pick.
@@ -27,7 +27,7 @@ from pathlib import Path
 
 from analyzers.llm.callsites import find_call_sites
 from analyzers.llm.pricing import summarize
-from analyzers.llm.provider import build_provider
+from analyzers.llm.provider import PROVIDER_NAMES, build_provider
 
 from .metrics import StabilityReport, measure_stability
 
@@ -67,8 +67,8 @@ def _run(args: argparse.Namespace) -> int:
         return 1
     _log(f"{len(windows)} windows, {args.repetitions} repetitions each ...")
 
-    discoverer = build_provider(args.discoverer_provider)
-    verifier = build_provider(args.verifier_provider)
+    discoverer = build_provider(args.discoverer_provider, args.discoverer_model)
+    verifier = build_provider(args.verifier_provider, args.verifier_model)
     report = measure_stability(discoverer, verifier, windows, args.repetitions)
 
     _log(
@@ -110,12 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--source-dir", type=Path, default=DEFAULT_SOURCE_DIR)
     run_parser.add_argument("--out", type=Path, help="write the JSON report here")
     run_parser.add_argument("--threshold", type=float, default=0.9)
-    run_parser.add_argument(
-        "--discoverer-provider", choices=("anthropic", "deepseek"), default="anthropic"
-    )
-    run_parser.add_argument(
-        "--verifier-provider", choices=("anthropic", "deepseek"), default="anthropic"
-    )
+    run_parser.add_argument("--discoverer-provider", choices=PROVIDER_NAMES, default="anthropic")
+    run_parser.add_argument("--discoverer-model", help="override the provider's default model")
+    run_parser.add_argument("--verifier-provider", choices=PROVIDER_NAMES, default="anthropic")
+    run_parser.add_argument("--verifier-model", help="override the provider's default model")
 
     args = parser.parse_args(argv)
     if args.command == "run":

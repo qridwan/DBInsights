@@ -1,0 +1,380 @@
+{
+  "repetitions": 5,
+  "windowCount": 30,
+  "unanimousRate": 1.0,
+  "fingerprintConsistencyRate": 1.0,
+  "windows": [
+    {
+      "file": "drizzle/missing-index/positive.ts",
+      "startLine": 7,
+      "callText": "return db.select().from(orders).where(eq(orders.status, status));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:9243a0f311295b90"
+      ]
+    },
+    {
+      "file": "drizzle/missing-pagination/positive.ts",
+      "startLine": 7,
+      "callText": "return db.select().from(orders).where(eq(orders.status, \"open\"));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:8c57095a24aaeeed"
+      ]
+    },
+    {
+      "file": "drizzle/n-plus-one/positive.ts",
+      "startLine": 9,
+      "callText": "result.push(await db.select().from(orders).where(eq(orders.userId, user.id)));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:0f935548918a37de"
+      ]
+    },
+    {
+      "file": "drizzle/n-plus-one/positive.ts",
+      "startLine": 9,
+      "callText": "result.push(await db.select().from(orders).where(eq(orders.userId, user.id)));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:0f935548918a37de"
+      ]
+    },
+    {
+      "file": "drizzle/sequential-awaits/positive.ts",
+      "startLine": 7,
+      "callText": "const user = await db.select().from(users).where(eq(users.id, userId)).limit(1);\nconst orderCount = await db.select().from(orders).where(eq(orders.userId, userId)).limit(1);",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:c85bc9da34d7ec25"
+      ]
+    },
+    {
+      "file": "drizzle/unbounded-mutation/positive.ts",
+      "startLine": 6,
+      "callText": "await db.delete(orders);",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:168d521a5da401f5"
+      ]
+    },
+    {
+      "file": "raw-pg/missing-index/positive.ts",
+      "startLine": 5,
+      "callText": "return pool.query(\"SELECT * FROM orders WHERE status = $1\", [status]);",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:9dbf211bc2c3f94d"
+      ]
+    },
+    {
+      "file": "raw-pg/missing-pagination/positive.ts",
+      "startLine": 5,
+      "callText": "return pool.query(\"SELECT * FROM orders WHERE status = 'open'\");",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:eac2408e57eaeeb4"
+      ]
+    },
+    {
+      "file": "raw-pg/n-plus-one/positive.ts",
+      "startLine": 7,
+      "callText": "result.push(await pool.query(\"SELECT * FROM orders WHERE user_id = $1\", [user.id]));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:32778fccc0810c1b"
+      ]
+    },
+    {
+      "file": "raw-pg/n-plus-one/positive.ts",
+      "startLine": 7,
+      "callText": "result.push(await pool.query(\"SELECT * FROM orders WHERE user_id = $1\", [user.id]));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:32778fccc0810c1b"
+      ]
+    },
+    {
+      "file": "raw-pg/sequential-awaits/positive.ts",
+      "startLine": 5,
+      "callText": "const user = await pool.query(\"SELECT * FROM users WHERE id = $1 LIMIT 1\", [userId]);\nconst orderCount = await pool.query(\"SELECT * FROM orders WHERE user_id = $1 LIMIT 1\", [userId]);",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:5b69424691f015ef"
+      ]
+    },
+    {
+      "file": "raw-pg/unbounded-mutation/positive.ts",
+      "startLine": 5,
+      "callText": "await pool.query(\"DELETE FROM orders\");",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:4316121a38bf4971"
+      ]
+    },
+    {
+      "file": "raw-sql/unbounded-mutation/positive.sql",
+      "startLine": 2,
+      "callText": "UPDATE orders SET status = 'archived';",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:9b11a15adc767d77"
+      ]
+    },
+    {
+      "file": "supabase/missing-index/positive.ts",
+      "startLine": 5,
+      "callText": "return supabase.from(\"orders\").select(\"*\").eq(\"status\", status);",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:72995d80817663c2"
+      ]
+    },
+    {
+      "file": "supabase/missing-pagination/positive.ts",
+      "startLine": 5,
+      "callText": "return supabase.from(\"orders\").select(\"*\").eq(\"status\", \"open\");",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:398f68cb9d6e5ed0"
+      ]
+    },
+    {
+      "file": "supabase/n-plus-one/positive.ts",
+      "startLine": 7,
+      "callText": "result.push(await supabase.from(\"orders\").select(\"*\").eq(\"user_id\", user.id));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:834c15a7cbfe6237"
+      ]
+    },
+    {
+      "file": "supabase/n-plus-one/positive.ts",
+      "startLine": 7,
+      "callText": "result.push(await supabase.from(\"orders\").select(\"*\").eq(\"user_id\", user.id));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:834c15a7cbfe6237"
+      ]
+    },
+    {
+      "file": "supabase/sequential-awaits/positive.ts",
+      "startLine": 5,
+      "callText": "const user = await supabase.from(\"users\").select(\"*\").eq(\"id\", userId).limit(1);\nconst orderCount = await supabase.from(\"orders\").select(\"*\").eq(\"user_id\", userId).limit(1);",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:811de2c3d59233c4"
+      ]
+    },
+    {
+      "file": "supabase/unbounded-mutation/positive.ts",
+      "startLine": 5,
+      "callText": "await supabase.from(\"orders\").update({ status: \"shipped\" });",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:aeb408825b5c1f87"
+      ]
+    },
+    {
+      "file": "typeorm/missing-index/positive.ts",
+      "startLine": 5,
+      "callText": "return orderRepo.findBy({ status });",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:77d56da8dcec7d55"
+      ]
+    },
+    {
+      "file": "typeorm/missing-pagination/positive.ts",
+      "startLine": 5,
+      "callText": "return orderRepo.findBy({ status: \"open\" });",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:0531b70d7bb98ca4"
+      ]
+    },
+    {
+      "file": "typeorm/n-plus-one/near-miss.ts",
+      "startLine": 6,
+      "callText": "return orderRepo.findBy({ userId: In(ids) });",
+      "confirmations": 0,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": []
+    },
+    {
+      "file": "typeorm/n-plus-one/positive.ts",
+      "startLine": 7,
+      "callText": "result.push(await orderRepo.findBy({ userId: user.id }));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:ea6b36b137e24a16"
+      ]
+    },
+    {
+      "file": "typeorm/n-plus-one/positive.ts",
+      "startLine": 7,
+      "callText": "result.push(await orderRepo.findBy({ userId: user.id }));",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:ea6b36b137e24a16"
+      ]
+    },
+    {
+      "file": "typeorm/sequential-awaits/near-miss.ts",
+      "startLine": 6,
+      "callText": "userRepo.findOneBy({ id: userId }),",
+      "confirmations": 0,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": []
+    },
+    {
+      "file": "typeorm/sequential-awaits/near-miss.ts",
+      "startLine": 7,
+      "callText": "orderRepo.findBy({ userId }),",
+      "confirmations": 0,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": []
+    },
+    {
+      "file": "typeorm/sequential-awaits/positive.ts",
+      "startLine": 5,
+      "callText": "const user = await userRepo.findOneBy({ id: userId });",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:bd1d1c41db3736b1"
+      ]
+    },
+    {
+      "file": "typeorm/sequential-awaits/positive.ts",
+      "startLine": 6,
+      "callText": "const orderCount = await orderRepo.findBy({ userId });",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:ea74705f3ce0dfe6"
+      ]
+    },
+    {
+      "file": "typeorm/sequential-awaits/positive.ts",
+      "startLine": 5,
+      "callText": "const user = await userRepo.findOneBy({ id: userId });\nconst orderCount = await orderRepo.findBy({ userId });",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:99c78d8c38da3103"
+      ]
+    },
+    {
+      "file": "typeorm/unbounded-mutation/positive.ts",
+      "startLine": 5,
+      "callText": "await orderRepo.delete({});",
+      "confirmations": 5,
+      "repetitions": 5,
+      "unanimous": true,
+      "fingerprintConsistent": true,
+      "fingerprints": [
+        "llm:d58977fe44def103"
+      ]
+    }
+  ],
+  "usage": {
+    "discoverer": {
+      "model": "deepseek-chat",
+      "calls": 150,
+      "input_tokens": 82445,
+      "output_tokens": 12391,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "verifier": {
+      "model": "deepseek-chat",
+      "calls": 135,
+      "input_tokens": 31035,
+      "output_tokens": 8941,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    }
+  }
+}

@@ -1,0 +1,3851 @@
+{
+ "dubinc/dub.link": {
+  "schema": "apps/web/prisma/combined.prisma",
+  "durationS": 3.4,
+  "total": 0,
+  "byRule": {},
+  "bySeverity": {},
+  "byConfidence": {},
+  "topFiles": [],
+  "coverage": {
+   "sourceFiles": 2133,
+   "ormOperations": 3,
+   "byOperation": {
+    "create": 2,
+    "delete": 1
+   }
+  },
+  "findings": []
+ },
+ "calcom/cal.diy": {
+  "schema": "packages/prisma/schema.prisma",
+  "durationS": 6.4,
+  "total": 134,
+  "byRule": {
+   "MISSING_PAGINATION": 104,
+   "N_PLUS_ONE_IN_LOOP": 14,
+   "MISSING_INDEX_ON_FILTERED_FIELD": 12,
+   "SEQUENTIAL_INDEPENDENT_AWAITS": 4
+  },
+  "bySeverity": {
+   "MEDIUM": 108,
+   "HIGH": 26
+  },
+  "byConfidence": {
+   "MEDIUM": 120,
+   "HIGH": 12,
+   "LOW": 2
+  },
+  "topFiles": [
+   [
+    "packages/features/bookings/repositories/BookingRepository.ts",
+    18
+   ],
+   [
+    "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    12
+   ],
+   [
+    "packages/features/users/repositories/UserRepository.ts",
+    11
+   ],
+   [
+    "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    8
+   ],
+   [
+    "packages/features/membership/repositories/MembershipRepository.ts",
+    6
+   ],
+   [
+    "packages/features/oauth/repositories/OAuthClientRepository.ts",
+    5
+   ],
+   [
+    "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+    5
+   ],
+   [
+    "packages/features/bookings/repositories/AttendeeRepository.ts",
+    4
+   ],
+   [
+    "packages/features/flags/features.repository.ts",
+    4
+   ],
+   [
+    "packages/features/host/repositories/HostRepository.ts",
+    4
+   ]
+  ],
+  "coverage": {
+   "sourceFiles": 4546,
+   "ormOperations": 488,
+   "byOperation": {
+    "create": 30,
+    "update": 48,
+    "delete": 21,
+    "deleteMany": 19,
+    "findUnique": 124,
+    "findUniqueOrThrow": 7,
+    "findMany": 127,
+    "findFirst": 53,
+    "upsert": 15,
+    "createMany": 4,
+    "updateMany": 15,
+    "count": 23,
+    "groupBy": 1,
+    "findFirstOrThrow": 1
+   }
+  },
+  "findings": [
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/api-keys-legacy/api-keys/repositories/PrismaApiKeyRepository.ts",
+    "line": 35,
+    "title": "Unpaginated `apiKey.findMany()`",
+    "body": "`apiKey.findMany()` in `PrismaApiKeyRepository.findApiKeysFromUserId` has no `take`, `skip` or `cursor`, so it returns every ApiKey row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/api-keys-legacy/api-keys/repositories/PrismaApiKeyRepository.ts",
+      "line": 35,
+      "data": {
+       "model": "ApiKey",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.apiKey.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "9eb256e4b5ab22a84668a6862563d13f"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/assignment-reason/repositories/AssignmentReasonRepository.ts",
+    "line": 37,
+    "title": "Unpaginated `assignmentReason.findMany()`",
+    "body": "`assignmentReason.findMany()` in `AssignmentReasonRepository.findByBookingId` has no `take`, `skip` or `cursor`, so it returns every AssignmentReason row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/assignment-reason/repositories/AssignmentReasonRepository.ts",
+      "line": 37,
+      "data": {
+       "model": "AssignmentReason",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.assignmentReason.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "420200edef023e4907bdd1831034b8df"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/booking-audit/lib/repository/PrismaBookingAuditRepository.ts",
+    "line": 90,
+    "title": "Unpaginated `bookingAudit.findMany()`",
+    "body": "`bookingAudit.findMany()` in `PrismaBookingAuditRepository.findAllForBooking` has no `take`, `skip` or `cursor`, so it returns every BookingAudit row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/booking-audit/lib/repository/PrismaBookingAuditRepository.ts",
+      "line": 90,
+      "data": {
+       "model": "BookingAudit",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingAudit.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "fa64ffd938a4d0ac4b5fbb325cb4fd62"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/booking-audit/lib/repository/PrismaBookingAuditRepository.ts",
+    "line": 109,
+    "title": "Unpaginated `bookingAudit.findMany()`",
+    "body": "`bookingAudit.findMany()` in `PrismaBookingAuditRepository.findRescheduledLogsOfBooking` has no `take`, `skip` or `cursor`, so it returns every BookingAudit row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/booking-audit/lib/repository/PrismaBookingAuditRepository.ts",
+      "line": 109,
+      "data": {
+       "model": "BookingAudit",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingAudit.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "541a79762b095771cb6be4422ac614f8"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 164,
+    "title": "Unpaginated `bookingReport.findMany()`",
+    "body": "`bookingReport.findMany()` in `PrismaBookingReportRepository.findGroupedReportedBookings` has no `take`, `skip` or `cursor`, so it returns every BookingReport row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 164,
+      "data": {
+       "model": "BookingReport",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingReport.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "8aaba831fd0f8e9f8d503bef16218c44"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 197,
+    "title": "Unpaginated `bookingReport.findMany()`",
+    "body": "`bookingReport.findMany()` in `PrismaBookingReportRepository.findReportsByIds` has no `take`, `skip` or `cursor`, so it returns every BookingReport row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 197,
+      "data": {
+       "model": "BookingReport",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingReport.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "36b0ef1e536413e20e641e2849d16516"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 246,
+    "title": "N+1 query: `bookingReport.updateMany()` inside a loop",
+    "body": "`bookingReport.updateMany()` in `PrismaBookingReportRepository.bulkLinkWatchlistWithStatus` runs once per iteration of the map loop on line 245. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`bookingReport.updateMany()` runs inside a map loop",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 246,
+      "data": {
+       "model": "BookingReport",
+       "operation": "updateMany",
+       "loopKind": "map",
+       "loopLine": 245
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.bookingReport.updateMany({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "2f41b4cf9bbe42ab69a9673a4de08ff0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 269,
+    "title": "N+1 query: `bookingReport.updateMany()` inside a loop",
+    "body": "`bookingReport.updateMany()` in `PrismaBookingReportRepository.bulkLinkGlobalWatchlistWithSystemStatus` runs once per iteration of the map loop on line 268. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`bookingReport.updateMany()` runs inside a map loop",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 269,
+      "data": {
+       "model": "BookingReport",
+       "operation": "updateMany",
+       "loopKind": "map",
+       "loopLine": 268
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.bookingReport.updateMany({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "53a130da180a3ee043141a52842dd549"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 360,
+    "title": "Unpaginated `bookingReport.findMany()`",
+    "body": "`bookingReport.findMany()` in `PrismaBookingReportRepository.findPendingReportsByEmail` has no `take`, `skip` or `cursor`, so it returns every BookingReport row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 360,
+      "data": {
+       "model": "BookingReport",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingReport.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "cbbd353a2379548b5206c82d6dbc4cf0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 375,
+    "title": "Unpaginated `bookingReport.findMany()`",
+    "body": "`bookingReport.findMany()` in `PrismaBookingReportRepository.findPendingReportsByDomain` has no `take`, `skip` or `cursor`, so it returns every BookingReport row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 375,
+      "data": {
+       "model": "BookingReport",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingReport.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "e2e47453af91c748fce300a9d2a00343"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 389,
+    "title": "Unpaginated `bookingReport.findMany()`",
+    "body": "`bookingReport.findMany()` in `PrismaBookingReportRepository.findPendingSystemReportsByEmail` has no `take`, `skip` or `cursor`, so it returns every BookingReport row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 389,
+      "data": {
+       "model": "BookingReport",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingReport.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "7dce4600da9c00768bec88ff1a1bf09b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+    "line": 402,
+    "title": "Unpaginated `bookingReport.findMany()`",
+    "body": "`bookingReport.findMany()` in `PrismaBookingReportRepository.findPendingSystemReportsByDomain` has no `take`, `skip` or `cursor`, so it returns every BookingReport row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookingReport/repositories/PrismaBookingReportRepository.ts",
+      "line": 402,
+      "data": {
+       "model": "BookingReport",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.bookingReport.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "d600f663d552b58f5fd52d802342a33e"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/lib/service/RegularBookingService.ts",
+    "line": 2260,
+    "title": "Unpaginated `credential.findMany()`",
+    "body": "`credential.findMany()` in `handler` has no `take`, `skip` or `cursor`, so it returns every Credential row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/lib/service/RegularBookingService.ts",
+      "line": 2260,
+      "data": {
+       "model": "Credential",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.credential.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1cc93bf59f02107350d8cebb2cea5732"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+    "line": 36,
+    "title": "Unpaginated `attendee.findMany()`",
+    "body": "`attendee.findMany()` in `AttendeeRepository.findByIds` has no `take`, `skip` or `cursor`, so it returns every Attendee row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+      "line": 36,
+      "data": {
+       "model": "Attendee",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.attendee.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "18259f40d27ef6d79551ed4d6a7b591a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+    "line": 53,
+    "title": "Unpaginated `attendee.findMany()`",
+    "body": "`attendee.findMany()` in `AttendeeRepository.findByBookingIdAndSeatReference` has no `take`, `skip` or `cursor`, so it returns every Attendee row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+      "line": 53,
+      "data": {
+       "model": "Attendee",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.attendee.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "7ed142ab11fe56a17cdfa4de49318062"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+    "line": 71,
+    "title": "Unpaginated `attendee.findMany()`",
+    "body": "`attendee.findMany()` in `AttendeeRepository.findByBookingUidAndEmails` has no `take`, `skip` or `cursor`, so it returns every Attendee row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+      "line": 71,
+      "data": {
+       "model": "Attendee",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.attendee.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "59ba5789833a9292443d26b8812238fc"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+    "line": 106,
+    "title": "Unpaginated `attendee.findMany()`",
+    "body": "`attendee.findMany()` in `AttendeeRepository.findByBookingId` has no `take`, `skip` or `cursor`, so it returns every Attendee row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/AttendeeRepository.ts",
+      "line": 106,
+      "data": {
+       "model": "Attendee",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.attendee.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1487b70b9ce0be8c80b4c0b669eedc6b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 358,
+    "title": "Unpaginated `attendee.findMany()`",
+    "body": "`attendee.findMany()` in `BookingRepository.getBookingAttendees` has no `take`, `skip` or `cursor`, so it returns every Attendee row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 358,
+      "data": {
+       "model": "Attendee",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.attendee.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "f2d5b12b2a0df63053004ad7cc3f949a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 675,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getActiveRecurringBookingsFromDate` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 675,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "d5c8b98b0f379574ee6366691dbbebae"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 737,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository._findAllExistingBookingsForEventTypeBetween` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 737,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "6f47d15117076f96c5192d7243215ec0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 747,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository._findAllExistingBookingsForEventTypeBetween` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 747,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "0fa7111c9b431b70543919bfa5589881"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 762,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository._findAllExistingBookingsForEventTypeBetween` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 762,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "b3e5b3ffc8cdc0776bd0863a39ac3a73"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 818,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllBookingsForRoundRobin` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 818,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "3b10e98177c43a4d0301cf15d61879b1"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1126,
+    "endLine": 1130,
+    "title": "2 independent queries awaited sequentially",
+    "body": "`booking.count()`, `booking.count()` are awaited one after another in `BookingRepository.getAllAcceptedTeamBookingsOfUser`, but none uses a value produced by another. Each waits a full round trip for the previous one; running them concurrently costs one.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.count()` awaited first",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1126,
+      "data": {
+       "model": "Booking",
+       "operation": "count"
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.count()` awaited next; references no binding from the earlier queries (symbol analysis)",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1130,
+      "data": {
+       "model": "Booking",
+       "operation": "count"
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nconst [booking1, booking2] = await Promise.all([\n  prisma.booking.count(/* ... */),\n  prisma.booking.count(/* ... */),\n]);\n```",
+    "fingerprint": "73ccb4445339c9df9b6ff27d0851b210"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1147,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllAcceptedTeamBookingsOfUser` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1147,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "95f93adc3c773b7989f21812e57fb95a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1147,
+    "endLine": 1151,
+    "title": "2 independent queries awaited sequentially",
+    "body": "`booking.findMany()`, `booking.findMany()` are awaited one after another in `BookingRepository.getAllAcceptedTeamBookingsOfUser`, but none uses a value produced by another. Each waits a full round trip for the previous one; running them concurrently costs one.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.findMany()` awaited first",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1147,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany"
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.findMany()` awaited next; references no binding from the earlier queries (symbol analysis)",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1151,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany"
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nconst [booking1, booking2] = await Promise.all([\n  prisma.booking.findMany(/* ... */),\n  prisma.booking.findMany(/* ... */),\n]);\n```",
+    "fingerprint": "bcdc3fd58b2019075b3c6f99398f88f6"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1151,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllAcceptedTeamBookingsOfUser` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1151,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "5712445598e1d219d07caa5347b3245b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1158,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllAcceptedTeamBookingsOfUser` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1158,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "32df590f887f94fdac379783d88ab81a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1284,
+    "endLine": 1288,
+    "title": "2 independent queries awaited sequentially",
+    "body": "`booking.count()`, `booking.count()` are awaited one after another in `BookingRepository.getAllAcceptedTeamBookingsOfUsers`, but none uses a value produced by another. Each waits a full round trip for the previous one; running them concurrently costs one.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.count()` awaited first",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1284,
+      "data": {
+       "model": "Booking",
+       "operation": "count"
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.count()` awaited next; references no binding from the earlier queries (symbol analysis)",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1288,
+      "data": {
+       "model": "Booking",
+       "operation": "count"
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nconst [booking1, booking2] = await Promise.all([\n  prisma.booking.count(/* ... */),\n  prisma.booking.count(/* ... */),\n]);\n```",
+    "fingerprint": "f025f6d82710689f713b29fee11599fb"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1306,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllAcceptedTeamBookingsOfUsers` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1306,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "9c463c1fe606c32476f99b3187f72506"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1306,
+    "endLine": 1310,
+    "title": "2 independent queries awaited sequentially",
+    "body": "`booking.findMany()`, `booking.findMany()` are awaited one after another in `BookingRepository.getAllAcceptedTeamBookingsOfUsers`, but none uses a value produced by another. Each waits a full round trip for the previous one; running them concurrently costs one.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.findMany()` awaited first",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1306,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany"
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`booking.findMany()` awaited next; references no binding from the earlier queries (symbol analysis)",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1310,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany"
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nconst [booking1, booking2] = await Promise.all([\n  prisma.booking.findMany(/* ... */),\n  prisma.booking.findMany(/* ... */),\n]);\n```",
+    "fingerprint": "a1aa3377ba91130af6f3e857f3b8c9b3"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1310,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllAcceptedTeamBookingsOfUsers` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1310,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "f9a2f49eade77be70890b8268323b0df"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1317,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.getAllAcceptedTeamBookingsOfUsers` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1317,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "5bdc2411ff60dcae017c53a9da8597d8"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1400,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.findAcceptedBookingByEventTypeId` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1400,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "9c48be7a1a8bcf7c5287b6069f1f835a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/bookings/repositories/BookingRepository.ts",
+    "line": 1609,
+    "title": "Unpaginated `booking.findMany()`",
+    "body": "`booking.findMany()` in `BookingRepository.findManyIncludeReferences` has no `take`, `skip` or `cursor`, so it returns every Booking row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/bookings/repositories/BookingRepository.ts",
+      "line": 1609,
+      "data": {
+       "model": "Booking",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.booking.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "6f5b753a853393d32a4e384a761cdb9d"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/calendar-subscription/lib/cache/CalendarCacheEventRepository.ts",
+    "line": 13,
+    "title": "Unpaginated `calendarCacheEvent.findMany()`",
+    "body": "`calendarCacheEvent.findMany()` in `CalendarCacheEventRepository.findAllBySelectedCalendarIdsBetween` has no `take`, `skip` or `cursor`, so it returns every CalendarCacheEvent row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/calendar-subscription/lib/cache/CalendarCacheEventRepository.ts",
+      "line": 13,
+      "data": {
+       "model": "CalendarCacheEvent",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.calendarCacheEvent.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "77ce6c85f1e4b3b85db005c66d1f0511"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/calendar-subscription/lib/cache/CalendarCacheEventRepository.ts",
+    "line": 35,
+    "title": "N+1 query: `calendarCacheEvent.upsert()` inside a loop",
+    "body": "`calendarCacheEvent.upsert()` in `CalendarCacheEventRepository.upsertMany` runs once per iteration of the map loop on line 34. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`calendarCacheEvent.upsert()` runs inside a map loop",
+      "file": "packages/features/calendar-subscription/lib/cache/CalendarCacheEventRepository.ts",
+      "line": 35,
+      "data": {
+       "model": "CalendarCacheEvent",
+       "operation": "upsert",
+       "loopKind": "map",
+       "loopLine": 34
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.calendarCacheEvent.upsert({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "51631f533dc1fc0ed709c9da52148c69"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/credentials/repositories/CredentialRepository.ts",
+    "line": 40,
+    "title": "Unpaginated `credential.findMany()`",
+    "body": "`credential.findMany()` in `CredentialRepository.findByIds` has no `take`, `skip` or `cursor`, so it returns every Credential row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/credentials/repositories/CredentialRepository.ts",
+      "line": 40,
+      "data": {
+       "model": "Credential",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.credential.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "84969c096d171f01b8a48d76f1235407"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/credentials/repositories/CredentialRepository.ts",
+    "line": 331,
+    "title": "Unpaginated `credential.findMany()`",
+    "body": "`credential.findMany()` in `CredentialRepository.findByTeamIdAndSlugs` has no `take`, `skip` or `cursor`, so it returns every Credential row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/credentials/repositories/CredentialRepository.ts",
+      "line": 331,
+      "data": {
+       "model": "Credential",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.credential.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "9a377803f056d0ae27e114eacd32bfc4"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/lib/getPublicEvent.ts",
+    "line": 448,
+    "title": "No declared index covers the filter on EventType.slug",
+    "body": "`eventType.findFirst()` in `getPublicEvent` filters EventType by `slug`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`eventType.findFirst()` filters on `slug`",
+      "file": "packages/features/eventtypes/lib/getPublicEvent.ts",
+      "line": 448,
+      "data": {
+       "model": "EventType",
+       "operation": "findFirst",
+       "whereFields": [
+        "slug",
+        "users"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on EventType: id(id); unique(userId, slug); unique(teamId, slug); unique(userId, parentId); index(userId); index(teamId); index(profileId); index(scheduleId); index(secondaryEmailId); index(parentId); index(parentId, teamId); index(restrictionScheduleId). None leads with `slug`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 156,
+      "data": {
+       "model": "EventType",
+       "table": "EventType",
+       "columns": [
+        "slug"
+       ],
+       "fields": [
+        "slug"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(userId, slug)",
+        "unique(teamId, slug)",
+        "unique(userId, parentId)",
+        "index(userId)",
+        "index(teamId)",
+        "index(profileId)",
+        "index(scheduleId)",
+        "index(secondaryEmailId)",
+        "index(parentId)",
+        "index(parentId, teamId)",
+        "index(restrictionScheduleId)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel EventType {\n  // ...existing fields\n  @@index([slug])\n}\n```",
+    "fingerprint": "bd253beae9703d4d6ca345a8264263a8"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 518,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findAllByUserId` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 518,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "95e11110a5ef6df826d0cd1335ca3253"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1133,
+    "title": "No declared index covers the filter on EventType.slug",
+    "body": "`eventType.findFirst()` in `EventTypeRepository.findFirstEventTypeId` filters EventType by `slug`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`eventType.findFirst()` filters on `slug`",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1133,
+      "data": {
+       "model": "EventType",
+       "operation": "findFirst",
+       "whereFields": [
+        "slug"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on EventType: id(id); unique(userId, slug); unique(teamId, slug); unique(userId, parentId); index(userId); index(teamId); index(profileId); index(scheduleId); index(secondaryEmailId); index(parentId); index(parentId, teamId); index(restrictionScheduleId). None leads with `slug`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 156,
+      "data": {
+       "model": "EventType",
+       "table": "EventType",
+       "columns": [
+        "slug"
+       ],
+       "fields": [
+        "slug"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(userId, slug)",
+        "unique(teamId, slug)",
+        "unique(userId, parentId)",
+        "index(userId)",
+        "index(teamId)",
+        "index(profileId)",
+        "index(scheduleId)",
+        "index(secondaryEmailId)",
+        "index(parentId)",
+        "index(parentId, teamId)",
+        "index(restrictionScheduleId)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel EventType {\n  // ...existing fields\n  @@index([slug])\n}\n```",
+    "fingerprint": "c0f8efc4324d44651ad75a41b083aa4b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1227,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findAllByTeamIdIncludeManagedEventTypes` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1227,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "23db81b242de324489274e7993a653db"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1489,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findEventTypesWithoutChildren` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1489,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "178ea599e9ffeb4fe371e2810e376cf5"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1511,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findAllIncludingChildrenByUserId` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1511,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "14fc2a246db62ae9c14f7cef43548f74"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1527,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findAllIncludingChildrenByTeamId` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1527,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "92b1511332c2e9a412d9d52389af636a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1574,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findManyChildEventTypes` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1574,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "63b9fd8655b1334bca14b7020e597263"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1675,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.findChildrenByParentIdIncludeOwner` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1675,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "5101e47dfe5fe647d45ba6ebe50082d8"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1769,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.getEventTypeList` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1769,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "ba76439f7c41fcf74ce8b334850fc309"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1792,
+    "title": "Unpaginated `team.findMany()`",
+    "body": "`team.findMany()` in `EventTypeRepository.getEventTypeList` has no `take`, `skip` or `cursor`, so it returns every Team row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1792,
+      "data": {
+       "model": "Team",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.team.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "d5cf892bab2deedb6bf0be3f5609f3ad"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1805,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.getEventTypeList` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1805,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "887afd7e132776782281743dd2043555"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+    "line": 1868,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `EventTypeRepository.getEventTypeList` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/eventtypes/repositories/eventTypeRepository.ts",
+      "line": 1868,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "dd14addf32b89180d7bf68dc29b5dc28"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventTypeTranslation/repositories/EventTypeTranslationRepository.ts",
+    "line": 23,
+    "title": "N+1 query: `eventTypeTranslation.upsert()` inside a loop",
+    "body": "`eventTypeTranslation.upsert()` in `EventTypeTranslationRepository.upsertManyTitleTranslations` runs once per iteration of the map loop on line 22. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`eventTypeTranslation.upsert()` runs inside a map loop",
+      "file": "packages/features/eventTypeTranslation/repositories/EventTypeTranslationRepository.ts",
+      "line": 23,
+      "data": {
+       "model": "EventTypeTranslation",
+       "operation": "upsert",
+       "loopKind": "map",
+       "loopLine": 22
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.eventTypeTranslation.upsert({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "def1e35a0ce121b00f147ccf9b41c4ad"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/eventTypeTranslation/repositories/EventTypeTranslationRepository.ts",
+    "line": 48,
+    "title": "N+1 query: `eventTypeTranslation.upsert()` inside a loop",
+    "body": "`eventTypeTranslation.upsert()` in `EventTypeTranslationRepository.upsertManyDescriptionTranslations` runs once per iteration of the map loop on line 47. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`eventTypeTranslation.upsert()` runs inside a map loop",
+      "file": "packages/features/eventTypeTranslation/repositories/EventTypeTranslationRepository.ts",
+      "line": 48,
+      "data": {
+       "model": "EventTypeTranslation",
+       "operation": "upsert",
+       "loopKind": "map",
+       "loopLine": 47
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.eventTypeTranslation.upsert({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "d9bf181312258206b8510b4e0de39e54"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/flags/features.repository.ts",
+    "line": 40,
+    "title": "Unpaginated `feature.findMany()`",
+    "body": "`feature.findMany()` in `FeaturesRepository.getAllFeatures` has no `take`, `skip` or `cursor`, and no filter, so it returns the entire Feature table.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/features.repository.ts",
+      "line": 40,
+      "data": {
+       "model": "Feature",
+       "operation": "findMany",
+       "hasWhere": false
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.feature.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1f41677fdf8f47577de21a8981458153"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/features.repository.ts",
+    "line": 71,
+    "title": "Unpaginated `teamFeatures.findMany()`",
+    "body": "`teamFeatures.findMany()` in `FeaturesRepository.getEnabledTeamFeatures` has no `take`, `skip` or `cursor`, so it returns every TeamFeatures row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/features.repository.ts",
+      "line": 71,
+      "data": {
+       "model": "TeamFeatures",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.teamFeatures.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1a05d60d1a8454676a2bb4f49525f41f"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/features.repository.ts",
+    "line": 460,
+    "title": "No declared index covers the filter on TeamFeatures.featureId, enabled",
+    "body": "`teamFeatures.findMany()` in `FeaturesRepository.getTeamsWithFeatureEnabled` filters TeamFeatures by `featureId`, `enabled`, but schema.prisma declares no index whose leading column is any of these. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`teamFeatures.findMany()` filters on `featureId`, `enabled`",
+      "file": "packages/features/flags/features.repository.ts",
+      "line": 460,
+      "data": {
+       "model": "TeamFeatures",
+       "operation": "findMany",
+       "whereFields": [
+        "featureId",
+        "enabled"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on TeamFeatures: id(teamId, featureId); index(teamId, featureId). None leads with `featureId`, `enabled`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1405,
+      "data": {
+       "model": "TeamFeatures",
+       "table": "TeamFeatures",
+       "columns": [
+        "featureId",
+        "enabled"
+       ],
+       "fields": [
+        "featureId",
+        "enabled"
+       ],
+       "indexes": [
+        "id(teamId, featureId)",
+        "index(teamId, featureId)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel TeamFeatures {\n  // ...existing fields\n  @@index([featureId, enabled])\n}\n```",
+    "fingerprint": "6dce810a7cccda594025d3512cdbdd60"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/features.repository.ts",
+    "line": 460,
+    "title": "Unpaginated `teamFeatures.findMany()`",
+    "body": "`teamFeatures.findMany()` in `FeaturesRepository.getTeamsWithFeatureEnabled` has no `take`, `skip` or `cursor`, so it returns every TeamFeatures row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/features.repository.ts",
+      "line": 460,
+      "data": {
+       "model": "TeamFeatures",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.teamFeatures.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "ff75e5d14fd56362b119c12b3fc82357"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/flags/repositories/PrismaFeatureRepository.ts",
+    "line": 21,
+    "title": "Unpaginated `feature.findMany()`",
+    "body": "`feature.findMany()` in `PrismaFeatureRepository.findAll` has no `take`, `skip` or `cursor`, and no filter, so it returns the entire Feature table.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/repositories/PrismaFeatureRepository.ts",
+      "line": 21,
+      "data": {
+       "model": "Feature",
+       "operation": "findMany",
+       "hasWhere": false
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.feature.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "4b3e9c33aea0f3ce71cd735b50a5399e"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/repositories/PrismaTeamFeatureRepository.ts",
+    "line": 230,
+    "title": "Unpaginated `teamFeatures.findMany()`",
+    "body": "`teamFeatures.findMany()` in `PrismaTeamFeatureRepository.getEnabledFeatures` has no `take`, `skip` or `cursor`, so it returns every TeamFeatures row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/repositories/PrismaTeamFeatureRepository.ts",
+      "line": 230,
+      "data": {
+       "model": "TeamFeatures",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.teamFeatures.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "266382cf57301381fdee68041e19cccf"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/repositories/PrismaTeamFeatureRepository.ts",
+    "line": 254,
+    "title": "No declared index covers the filter on TeamFeatures.featureId, enabled",
+    "body": "`teamFeatures.findMany()` in `PrismaTeamFeatureRepository.getTeamsWithFeatureEnabled` filters TeamFeatures by `featureId`, `enabled`, but schema.prisma declares no index whose leading column is any of these. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`teamFeatures.findMany()` filters on `featureId`, `enabled`",
+      "file": "packages/features/flags/repositories/PrismaTeamFeatureRepository.ts",
+      "line": 254,
+      "data": {
+       "model": "TeamFeatures",
+       "operation": "findMany",
+       "whereFields": [
+        "featureId",
+        "enabled"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on TeamFeatures: id(teamId, featureId); index(teamId, featureId). None leads with `featureId`, `enabled`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1405,
+      "data": {
+       "model": "TeamFeatures",
+       "table": "TeamFeatures",
+       "columns": [
+        "featureId",
+        "enabled"
+       ],
+       "fields": [
+        "featureId",
+        "enabled"
+       ],
+       "indexes": [
+        "id(teamId, featureId)",
+        "index(teamId, featureId)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel TeamFeatures {\n  // ...existing fields\n  @@index([featureId, enabled])\n}\n```",
+    "fingerprint": "9cb2ba7a30e3ff94c7613e030a546622"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/repositories/PrismaTeamFeatureRepository.ts",
+    "line": 254,
+    "title": "Unpaginated `teamFeatures.findMany()`",
+    "body": "`teamFeatures.findMany()` in `PrismaTeamFeatureRepository.getTeamsWithFeatureEnabled` has no `take`, `skip` or `cursor`, so it returns every TeamFeatures row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/repositories/PrismaTeamFeatureRepository.ts",
+      "line": 254,
+      "data": {
+       "model": "TeamFeatures",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.teamFeatures.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "34913477ccae82c319c9c6a3a0cd90b6"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/flags/repositories/PrismaUserFeatureRepository.ts",
+    "line": 54,
+    "title": "Unpaginated `userFeatures.findMany()`",
+    "body": "`userFeatures.findMany()` in `PrismaUserFeatureRepository.findByUserIdAndFeatureIds` has no `take`, `skip` or `cursor`, so it returns every UserFeatures row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/flags/repositories/PrismaUserFeatureRepository.ts",
+      "line": 54,
+      "data": {
+       "model": "UserFeatures",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.userFeatures.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "b434dbb58fe6f0269111af191f05e972"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/hashedLink/lib/repository/HashedLinkRepository.ts",
+    "line": 140,
+    "title": "Unpaginated `hashedLink.findMany()`",
+    "body": "`hashedLink.findMany()` in `HashedLinkRepository.findLinksByEventTypeId` has no `take`, `skip` or `cursor`, so it returns every HashedLink row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/hashedLink/lib/repository/HashedLinkRepository.ts",
+      "line": 140,
+      "data": {
+       "model": "HashedLink",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.hashedLink.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "2ba4c222bf72c53de646b9555383d390"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/hashedLink/lib/repository/HashedLinkRepository.ts",
+    "line": 185,
+    "title": "Unpaginated `hashedLink.findMany()`",
+    "body": "`hashedLink.findMany()` in `HashedLinkRepository.findLinksWithEventTypeDetails` has no `take`, `skip` or `cursor`, so it returns every HashedLink row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/hashedLink/lib/repository/HashedLinkRepository.ts",
+      "line": 185,
+      "data": {
+       "model": "HashedLink",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.hashedLink.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "bbdfa332c051121f0fede6981b95a18b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/host/repositories/HostLocationRepository.ts",
+    "line": 41,
+    "title": "N+1 query: `hostLocation.upsert()` inside a loop",
+    "body": "`hostLocation.upsert()` in `HostLocationRepository.upsertMany` runs once per iteration of the map loop on line 40. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`hostLocation.upsert()` runs inside a map loop",
+      "file": "packages/features/host/repositories/HostLocationRepository.ts",
+      "line": 41,
+      "data": {
+       "model": "HostLocation",
+       "operation": "upsert",
+       "loopKind": "map",
+       "loopLine": 40
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.hostLocation.upsert({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "5309ce0066fefbdf41ff561533e5211a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/host/repositories/HostRepository.ts",
+    "line": 29,
+    "title": "Unpaginated `host.findMany()`",
+    "body": "`host.findMany()` in `HostRepository.findHostsCreatedInInterval` has no `take`, `skip` or `cursor`, so it returns every Host row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/host/repositories/HostRepository.ts",
+      "line": 29,
+      "data": {
+       "model": "Host",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.host.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "f939d9fca64073ba05139256d5359d92"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/host/repositories/HostRepository.ts",
+    "line": 44,
+    "title": "Unpaginated `host.findMany()`",
+    "body": "`host.findMany()` in `HostRepository.findHostsWithLocationOptions` has no `take`, `skip` or `cursor`, so it returns every Host row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/host/repositories/HostRepository.ts",
+      "line": 44,
+      "data": {
+       "model": "Host",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.host.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "9073151a48c33fe65e359814ee191365"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/host/repositories/HostRepository.ts",
+    "line": 260,
+    "title": "Unpaginated `host.findMany()`",
+    "body": "`host.findMany()` in `HostRepository.findAllRoundRobinHosts` has no `take`, `skip` or `cursor`, so it returns every Host row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/host/repositories/HostRepository.ts",
+      "line": 260,
+      "data": {
+       "model": "Host",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.host.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "911b032d29d07df2c9e2683965c143dc"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/host/repositories/HostRepository.ts",
+    "line": 328,
+    "title": "Unpaginated `host.findMany()`",
+    "body": "`host.findMany()` in `HostRepository.findHostsWithConferencingCredentials` has no `take`, `skip` or `cursor`, so it returns every Host row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/host/repositories/HostRepository.ts",
+      "line": 328,
+      "data": {
+       "model": "Host",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.host.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "6430c1636138168e358073dbec2eb383"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/membership/repositories/MembershipRepository.ts",
+    "line": 111,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `MembershipRepository.listAcceptedTeamMemberIds` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/membership/repositories/MembershipRepository.ts",
+      "line": 111,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "a558be4e05d24defc8bc162d0a8106c6"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/membership/repositories/MembershipRepository.ts",
+    "line": 358,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `MembershipRepository.findMembershipsWithUserByTeamId` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/membership/repositories/MembershipRepository.ts",
+      "line": 358,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "ff1ec983d51affe692ecc3ae28aa1856"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/membership/repositories/MembershipRepository.ts",
+    "line": 386,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `MembershipRepository.findAllMembershipsByUserIdForBilling` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/membership/repositories/MembershipRepository.ts",
+      "line": 386,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "2e3453810ebc5a1ea6d8ae8a1facf253"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/membership/repositories/MembershipRepository.ts",
+    "line": 563,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `MembershipRepository.findAllByUserId` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/membership/repositories/MembershipRepository.ts",
+      "line": 563,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1528217f648f71522f2d8579d1f9b010"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/membership/repositories/MembershipRepository.ts",
+    "line": 584,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `MembershipRepository.findTeamAdminsByTeamId` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/membership/repositories/MembershipRepository.ts",
+      "line": 584,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "6154f5b6a368e54f318fd02002710929"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/membership/repositories/MembershipRepository.ts",
+    "line": 703,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `MembershipRepository.findAcceptedMembersWithUserProfile` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/membership/repositories/MembershipRepository.ts",
+      "line": 703,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "3754a69afcdca0dc3cdf255b6646c177"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/oauth/repositories/AccessCodeRepository.ts",
+    "line": 33,
+    "title": "No declared index covers the filter on AccessCode.code, clientId, expiresAt",
+    "body": "`accessCode.findFirst()` in `AccessCodeRepository.findValidCode` filters AccessCode by `code`, `clientId`, `expiresAt`, but schema.prisma declares no index whose leading column is any of these. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`accessCode.findFirst()` filters on `code`, `clientId`, `expiresAt`",
+      "file": "packages/features/oauth/repositories/AccessCodeRepository.ts",
+      "line": 33,
+      "data": {
+       "model": "AccessCode",
+       "operation": "findFirst",
+       "whereFields": [
+        "code",
+        "clientId",
+        "expiresAt"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on AccessCode: id(id). None leads with `code`, `clientId`, `expiresAt`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1481,
+      "data": {
+       "model": "AccessCode",
+       "table": "AccessCode",
+       "columns": [
+        "code",
+        "clientId",
+        "expiresAt"
+       ],
+       "fields": [
+        "code",
+        "clientId",
+        "expiresAt"
+       ],
+       "indexes": [
+        "id(id)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel AccessCode {\n  // ...existing fields\n  @@index([code, clientId, expiresAt])\n}\n```",
+    "fingerprint": "df3537e206688b5cba1a15f90c943650"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+    "line": 73,
+    "title": "Unpaginated `oAuthClient.findMany()`",
+    "body": "`oAuthClient.findMany()` in `OAuthClientRepository.findByUserId` has no `take`, `skip` or `cursor`, so it returns every OAuthClient row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+      "line": 73,
+      "data": {
+       "model": "OAuthClient",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.oAuthClient.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "0fe8edfabd1dc8ee267e78bd3fe0654f"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+    "line": 93,
+    "title": "Unpaginated `oAuthClient.findMany()`",
+    "body": "`oAuthClient.findMany()` in `OAuthClientRepository.findByUserIdAndStatus` has no `take`, `skip` or `cursor`, so it returns every OAuthClient row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+      "line": 93,
+      "data": {
+       "model": "OAuthClient",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.oAuthClient.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "b2f5f7c0a488c00794108af54942b560"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "HIGH",
+    "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+    "line": 100,
+    "title": "Unpaginated `oAuthClient.findMany()`",
+    "body": "`oAuthClient.findMany()` in `OAuthClientRepository.findAll` has no `take`, `skip` or `cursor`, and no filter, so it returns the entire OAuthClient table.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+      "line": 100,
+      "data": {
+       "model": "OAuthClient",
+       "operation": "findMany",
+       "hasWhere": false
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.oAuthClient.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "08cb6d371cf6b7a3a6bc4ad1d8e1e93f"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "LOW",
+    "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+    "line": 126,
+    "title": "No declared index covers the filter on OAuthClient.status",
+    "body": "`oAuthClient.findMany()` in `OAuthClientRepository.findByStatus` filters OAuthClient by `status`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call. The filtered field is boolean or enum typed; an index helps only if the matching values are rare.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`oAuthClient.findMany()` filters on `status`",
+      "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+      "line": 126,
+      "data": {
+       "model": "OAuthClient",
+       "operation": "findMany",
+       "whereFields": [
+        "status"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on OAuthClient: id(clientId); unique(clientId); index(userId). None leads with `status`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1461,
+      "data": {
+       "model": "OAuthClient",
+       "table": "OAuthClient",
+       "columns": [
+        "status"
+       ],
+       "fields": [
+        "status"
+       ],
+       "indexes": [
+        "id(clientId)",
+        "unique(clientId)",
+        "index(userId)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel OAuthClient {\n  // ...existing fields\n  @@index([status])\n}\n```",
+    "fingerprint": "e8650c57da7dc5c7e896de4749ced893"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+    "line": 126,
+    "title": "Unpaginated `oAuthClient.findMany()`",
+    "body": "`oAuthClient.findMany()` in `OAuthClientRepository.findByStatus` has no `take`, `skip` or `cursor`, so it returns every OAuthClient row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/oauth/repositories/OAuthClientRepository.ts",
+      "line": 126,
+      "data": {
+       "model": "OAuthClient",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.oAuthClient.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "e1f634f22ad66970dec4a1a89de373b9"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/ooo/repositories/PrismaOOORepository.ts",
+    "line": 15,
+    "title": "Unpaginated `outOfOfficeEntry.findMany()`",
+    "body": "`outOfOfficeEntry.findMany()` in `PrismaOOORepository.findManyOOO` has no `take`, `skip` or `cursor`, so it returns every OutOfOfficeEntry row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/ooo/repositories/PrismaOOORepository.ts",
+      "line": 15,
+      "data": {
+       "model": "OutOfOfficeEntry",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.outOfOfficeEntry.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "282c649f92691d33e487cc65fe98abae"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/ooo/repositories/PrismaOOORepository.ts",
+    "line": 86,
+    "title": "Unpaginated `outOfOfficeEntry.findMany()`",
+    "body": "`outOfOfficeEntry.findMany()` in `PrismaOOORepository.findUserOOODays` has no `take`, `skip` or `cursor`, so it returns every OutOfOfficeEntry row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/ooo/repositories/PrismaOOORepository.ts",
+      "line": 86,
+      "data": {
+       "model": "OutOfOfficeEntry",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.outOfOfficeEntry.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "87aabd303e75d2c994cf9b71f0bc9aa4"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/ooo/repositories/PrismaOOORepository.ts",
+    "line": 163,
+    "title": "Unpaginated `outOfOfficeEntry.findMany()`",
+    "body": "`outOfOfficeEntry.findMany()` in `PrismaOOORepository.findOOOEntriesInInterval` has no `take`, `skip` or `cursor`, so it returns every OutOfOfficeEntry row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/ooo/repositories/PrismaOOORepository.ts",
+      "line": 163,
+      "data": {
+       "model": "OutOfOfficeEntry",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.outOfOfficeEntry.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "8692cf21e6451c26142124e0cc0a006d"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/schedules/repositories/ScheduleRepository.ts",
+    "line": 160,
+    "title": "Unpaginated `schedule.findMany()`",
+    "body": "`schedule.findMany()` in `ScheduleRepository.findManyDetailedScheduleByUserId` has no `take`, `skip` or `cursor`, so it returns every Schedule row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/schedules/repositories/ScheduleRepository.ts",
+      "line": 160,
+      "data": {
+       "model": "Schedule",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.schedule.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "84c63e22fc65843820114fb9de082c2e"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/selectedSlots/repositories/PrismaSelectedSlotRepository.ts",
+    "line": 37,
+    "title": "Unpaginated `selectedSlots.findMany()`",
+    "body": "`selectedSlots.findMany()` in `PrismaSelectedSlotRepository.findManyReservedByOthers` has no `take`, `skip` or `cursor`, so it returns every SelectedSlots row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/selectedSlots/repositories/PrismaSelectedSlotRepository.ts",
+      "line": 37,
+      "data": {
+       "model": "SelectedSlots",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.selectedSlots.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "37cfccd2b5794bdf18730eecc50bedee"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/selectedSlots/repositories/PrismaSelectedSlotRepository.ts",
+    "line": 61,
+    "title": "Unpaginated `selectedSlots.findMany()`",
+    "body": "`selectedSlots.findMany()` in `PrismaSelectedSlotRepository.findManyUnexpiredSlots` has no `take`, `skip` or `cursor`, so it returns every SelectedSlots row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/selectedSlots/repositories/PrismaSelectedSlotRepository.ts",
+      "line": 61,
+      "data": {
+       "model": "SelectedSlots",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.selectedSlots.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "7997a1879d432baa505a429df4d86d92"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/tasker/repository.ts",
+    "line": 77,
+    "title": "No declared index covers the filter on Task.attempts",
+    "body": "`task.findMany()` in `TaskRepository.getFailed` filters Task by `attempts`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`task.findMany()` filters on `attempts`",
+      "file": "packages/features/tasker/repository.ts",
+      "line": 77,
+      "data": {
+       "model": "Task",
+       "operation": "findMany",
+       "whereFields": [
+        "attempts"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on Task: id(id); unique(id); unique(referenceUid, type); index(succeededAt); index(scheduledAt, succeededAt). None leads with `attempts`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1825,
+      "data": {
+       "model": "Task",
+       "table": "Task",
+       "columns": [
+        "attempts"
+       ],
+       "fields": [
+        "attempts"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(id)",
+        "unique(referenceUid, type)",
+        "index(succeededAt)",
+        "index(scheduledAt, succeededAt)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel Task {\n  // ...existing fields\n  @@index([attempts])\n}\n```",
+    "fingerprint": "70f69e16605bc0c096efecc2c744ecce"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/tasker/repository.ts",
+    "line": 77,
+    "title": "Unpaginated `task.findMany()`",
+    "body": "`task.findMany()` in `TaskRepository.getFailed` has no `take`, `skip` or `cursor`, so it returns every Task row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/tasker/repository.ts",
+      "line": 77,
+      "data": {
+       "model": "Task",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.task.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "8ebd6fa27e90ee8829db0b6c3185eca6"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/tasker/repository.ts",
+    "line": 83,
+    "title": "Unpaginated `task.findMany()`",
+    "body": "`task.findMany()` in `TaskRepository.getSucceeded` has no `take`, `skip` or `cursor`, so it returns every Task row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/tasker/repository.ts",
+      "line": 83,
+      "data": {
+       "model": "Task",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.task.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "b53afd7c7c8b3bc4a5abaa3d48ea7d21"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/tasker/repository.ts",
+    "line": 99,
+    "title": "No declared index covers the filter on Task.attempts",
+    "body": "`task.count()` in `TaskRepository.countFailed` filters Task by `attempts`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`task.count()` filters on `attempts`",
+      "file": "packages/features/tasker/repository.ts",
+      "line": 99,
+      "data": {
+       "model": "Task",
+       "operation": "count",
+       "whereFields": [
+        "attempts"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on Task: id(id); unique(id); unique(referenceUid, type); index(succeededAt); index(scheduledAt, succeededAt). None leads with `attempts`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1825,
+      "data": {
+       "model": "Task",
+       "table": "Task",
+       "columns": [
+        "attempts"
+       ],
+       "fields": [
+        "attempts"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(id)",
+        "unique(referenceUid, type)",
+        "index(succeededAt)",
+        "index(scheduledAt, succeededAt)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel Task {\n  // ...existing fields\n  @@index([attempts])\n}\n```",
+    "fingerprint": "07dd411cbec3502b30d18c1f5833bb12"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 128,
+    "title": "Unpaginated `membership.findMany()`",
+    "body": "`membership.findMany()` in `UserRepository.findTeamsByUserId` has no `take`, `skip` or `cursor`, so it returns every Membership row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 128,
+      "data": {
+       "model": "Membership",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.membership.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "0c54ae7beb6e228c488703a3313fddee"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 176,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findUsersByUsername` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 176,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "058ec88c66f78d31693456b1cc4dc559"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 204,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findPlatformMembersByUsernames` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 204,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "44b55ef37d4f1e8d59834a8a527efa7b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 420,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findByIds` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 420,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "eb0cf7a3e28c5a802796efb8ab5b617b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 491,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findByUuids` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 491,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "3b9d42b0aee509acb16a03ec1fd301c7"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 1023,
+    "title": "Unpaginated `team.findMany()`",
+    "body": "`team.findMany()` in `UserRepository.isAdminOfTeamOrParentOrg` has no `take`, `skip` or `cursor`, so it returns every Team row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 1023,
+      "data": {
+       "model": "Team",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.team.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "9e9d6f5a07b8e6591ac419b459b4912a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 1270,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findManyByIdsIncludeDestinationAndSelectedCalendars` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 1270,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "96d07b8efc22700bcd27a0ab250a9456"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 1308,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findManyUsersForDynamicEventType` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 1308,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "212fb5631c3d33a13b278bd0ac1c73f5"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 1322,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findUsersByIds` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 1322,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "e550867fd2502bb4fab49dcaa6a49c9b"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 1335,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findUsersWithLastBooking` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 1335,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "5f7f754bdbfcfea0d97c40878888a4ab"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/users/repositories/UserRepository.ts",
+    "line": 1443,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `UserRepository.findManyByIdsWithCredentialsAndSelectedCalendars` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/users/repositories/UserRepository.ts",
+      "line": 1443,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "423059a7139c0dc38da7e5b490cd50be"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/GlobalWatchlistRepository.ts",
+    "line": 77,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `GlobalWatchlistRepository.listBlockedEntries` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/GlobalWatchlistRepository.ts",
+      "line": 77,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "22b6d4439888c94c8c6a6028c4f8e956"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/GlobalWatchlistRepository.ts",
+    "line": 111,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `GlobalWatchlistRepository.findBlockingEntriesForEmailsAndDomains` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/GlobalWatchlistRepository.ts",
+      "line": 111,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "2e195a9a611d40ed86fffb8a6ab5b6f0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+    "line": 59,
+    "title": "No declared index covers the filter on Watchlist.organizationId, action",
+    "body": "`watchlist.findMany()` in `OrganizationWatchlistRepository.listBlockedEntries` filters Watchlist by `organizationId`, `action`, but schema.prisma declares no index whose leading column is any of these. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`watchlist.findMany()` filters on `organizationId`, `action`",
+      "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+      "line": 59,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "whereFields": [
+        "organizationId",
+        "action"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on Watchlist: id(id); unique(type, value, organizationId); index(isGlobal, action, organizationId, type, value). None leads with `organizationId`, `action`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 2079,
+      "data": {
+       "model": "Watchlist",
+       "table": "Watchlist",
+       "columns": [
+        "organizationId",
+        "action"
+       ],
+       "fields": [
+        "organizationId",
+        "action"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(type, value, organizationId)",
+        "index(isGlobal, action, organizationId, type, value)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel Watchlist {\n  // ...existing fields\n  @@index([organizationId, action])\n}\n```",
+    "fingerprint": "128b5ca212f3713f6a1b71dc69f0f0ec"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+    "line": 59,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `OrganizationWatchlistRepository.listBlockedEntries` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+      "line": 59,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "bec8c2410e4e9e9a9958c02af5a132f0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+    "line": 69,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `OrganizationWatchlistRepository.listAllOrganizationEntries` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+      "line": 69,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "756abaed52f3c6d451bf7142f11e8225"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+    "line": 104,
+    "title": "No declared index covers the filter on Watchlist.organizationId, action",
+    "body": "`watchlist.findMany()` in `OrganizationWatchlistRepository.findBlockingEntriesForEmailsAndDomains` filters Watchlist by `organizationId`, `action`, but schema.prisma declares no index whose leading column is any of these. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`watchlist.findMany()` filters on `organizationId`, `action`",
+      "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+      "line": 104,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "whereFields": [
+        "organizationId",
+        "action"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on Watchlist: id(id); unique(type, value, organizationId); index(isGlobal, action, organizationId, type, value). None leads with `organizationId`, `action`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 2079,
+      "data": {
+       "model": "Watchlist",
+       "table": "Watchlist",
+       "columns": [
+        "organizationId",
+        "action"
+       ],
+       "fields": [
+        "organizationId",
+        "action"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(type, value, organizationId)",
+        "index(isGlobal, action, organizationId, type, value)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel Watchlist {\n  // ...existing fields\n  @@index([organizationId, action])\n}\n```",
+    "fingerprint": "8135810a76de4ff1e61e96f8fb5787d3"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+    "line": 104,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `OrganizationWatchlistRepository.findBlockingEntriesForEmailsAndDomains` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/OrganizationWatchlistRepository.ts",
+      "line": 104,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "4ab2daf68e812f11ac81b86207e6fc49"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/PrismaWatchlistAuditRepository.ts",
+    "line": 47,
+    "title": "Unpaginated `watchlistAudit.findMany()`",
+    "body": "`watchlistAudit.findMany()` in `PrismaWatchlistAuditRepository.findByWatchlistId` has no `take`, `skip` or `cursor`, so it returns every WatchlistAudit row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/PrismaWatchlistAuditRepository.ts",
+      "line": 47,
+      "data": {
+       "model": "WatchlistAudit",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlistAudit.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "abf06eec8d93c84c4a1209dd97534d4c"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/WatchlistRepository.ts",
+    "line": 245,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `WatchlistRepository.findEntriesByIds` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/WatchlistRepository.ts",
+      "line": 245,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1376a11b2f838829b0de74d7d79f61de"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/watchlist/lib/repository/WatchlistRepository.ts",
+    "line": 293,
+    "title": "Unpaginated `watchlist.findMany()`",
+    "body": "`watchlist.findMany()` in `WatchlistRepository.bulkDeleteEntries` has no `take`, `skip` or `cursor`, so it returns every Watchlist row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/watchlist/lib/repository/WatchlistRepository.ts",
+      "line": 293,
+      "data": {
+       "model": "Watchlist",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.watchlist.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "48b7769d24822dc96fe2fbeaf36221e0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/webhooks/lib/getWebhooks.ts",
+    "line": 44,
+    "title": "Unpaginated `webhook.findMany()`",
+    "body": "`webhook.findMany()` in `getWebhooks` has no `take`, `skip` or `cursor`, so it returns every Webhook row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/webhooks/lib/getWebhooks.ts",
+      "line": 44,
+      "data": {
+       "model": "Webhook",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.webhook.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "6590f310b4c0f7cbbb4f57f4c919ca1a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+    "line": 17,
+    "title": "No declared index covers the filter on WebhookScheduledTriggers.startAfter",
+    "body": "`webhookScheduledTriggers.findMany()` in `handleWebhookScheduledTriggers` filters WebhookScheduledTriggers by `startAfter`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`webhookScheduledTriggers.findMany()` filters on `startAfter`",
+      "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+      "line": 17,
+      "data": {
+       "model": "WebhookScheduledTriggers",
+       "operation": "findMany",
+       "whereFields": [
+        "startAfter"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on WebhookScheduledTriggers: id(id). None leads with `startAfter`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1313,
+      "data": {
+       "model": "WebhookScheduledTriggers",
+       "table": "WebhookScheduledTriggers",
+       "columns": [
+        "startAfter"
+       ],
+       "fields": [
+        "startAfter"
+       ],
+       "indexes": [
+        "id(id)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel WebhookScheduledTriggers {\n  // ...existing fields\n  @@index([startAfter])\n}\n```",
+    "fingerprint": "109383b1fc19ec329e9c269da8a901c7"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+    "line": 17,
+    "title": "Unpaginated `webhookScheduledTriggers.findMany()`",
+    "body": "`webhookScheduledTriggers.findMany()` in `handleWebhookScheduledTriggers` has no `take`, `skip` or `cursor`, so it returns every WebhookScheduledTriggers row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+      "line": 17,
+      "data": {
+       "model": "WebhookScheduledTriggers",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.webhookScheduledTriggers.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "a889669385b84d84e31f2eb549981c3a"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "HIGH",
+    "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+    "line": 48,
+    "title": "N+1 query: `webhook.findUniqueOrThrow()` inside a loop",
+    "body": "`webhook.findUniqueOrThrow()` in `handleWebhookScheduledTriggers` runs once per iteration of the for-of loop on line 40, which iterates over rows returned by the query on line 17. The number of queries grows with the number of rows.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`webhook.findUniqueOrThrow()` runs inside a for-of loop",
+      "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+      "line": 48,
+      "data": {
+       "model": "Webhook",
+       "operation": "findUniqueOrThrow",
+       "loopKind": "for-of",
+       "loopLine": 40
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "The loop iterates over the result of `webhookScheduledTriggers.findMany()` (resolved via symbol analysis)",
+      "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+      "line": 17
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.webhook.findUniqueOrThrow({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "a76c804e76ff9c56d35bf47912c9445e"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "HIGH",
+    "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+    "line": 79,
+    "title": "N+1 query: `webhookScheduledTriggers.delete()` inside a loop",
+    "body": "`webhookScheduledTriggers.delete()` in `handleWebhookScheduledTriggers` runs once per iteration of the for-of loop on line 40, which iterates over rows returned by the query on line 17. The number of queries grows with the number of rows.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`webhookScheduledTriggers.delete()` runs inside a for-of loop",
+      "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+      "line": 79,
+      "data": {
+       "model": "WebhookScheduledTriggers",
+       "operation": "delete",
+       "loopKind": "for-of",
+       "loopLine": 40
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "The loop iterates over the result of `webhookScheduledTriggers.findMany()` (resolved via symbol analysis)",
+      "file": "packages/features/webhooks/lib/handleWebhookScheduledTriggers.ts",
+      "line": 17
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.webhookScheduledTriggers.delete({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "fae6fee98f1d6562c99ec732da3708ae"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+    "line": 289,
+    "title": "Unpaginated `webhook.findMany()`",
+    "body": "`webhook.findMany()` in `WebhookRepository.findByOrgIdAndTrigger` has no `take`, `skip` or `cursor`, so it returns every Webhook row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+      "line": 289,
+      "data": {
+       "model": "Webhook",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.webhook.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "8ed6b624f853669ca818b297d1f9c820"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "severity": "HIGH",
+    "confidence": "LOW",
+    "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+    "line": 462,
+    "title": "No declared index covers the filter on Webhook.platform",
+    "body": "`webhook.findMany()` in `WebhookRepository.getFilteredWebhooksForUser` filters Webhook by `platform`, but schema.prisma declares no index whose leading column is this field. Without one, PostgreSQL must scan the table for every call. The filtered field is boolean or enum typed; an index helps only if the matching values are rare.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`webhook.findMany()` filters on `platform`",
+      "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+      "line": 462,
+      "data": {
+       "model": "Webhook",
+       "operation": "findMany",
+       "whereFields": [
+        "platform"
+       ]
+      }
+     },
+     {
+      "source": "DECLARED_SCHEMA",
+      "description": "Declared indexes on Webhook: id(id); unique(id); unique(userId, subscriberUrl); unique(platformOAuthClientId, subscriberUrl); index(active). None leads with `platform`.",
+      "file": "packages/prisma/schema.prisma",
+      "line": 1142,
+      "data": {
+       "model": "Webhook",
+       "table": "Webhook",
+       "columns": [
+        "platform"
+       ],
+       "fields": [
+        "platform"
+       ],
+       "indexes": [
+        "id(id)",
+        "unique(id)",
+        "unique(userId, subscriberUrl)",
+        "unique(platformOAuthClientId, subscriberUrl)",
+        "index(active)"
+       ]
+      }
+     }
+    ],
+    "suggestedFix": "```prisma\nmodel Webhook {\n  // ...existing fields\n  @@index([platform])\n}\n```",
+    "fingerprint": "743dce8d790a3e3aede171cda0e524ef"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+    "line": 462,
+    "title": "Unpaginated `webhook.findMany()`",
+    "body": "`webhook.findMany()` in `WebhookRepository.getFilteredWebhooksForUser` has no `take`, `skip` or `cursor`, so it returns every Webhook row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+      "line": 462,
+      "data": {
+       "model": "Webhook",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.webhook.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1e352e52a908757994b48f280fa623a7"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+    "line": 568,
+    "title": "Unpaginated `webhook.findMany()`",
+    "body": "`webhook.findMany()` in `WebhookRepository.listWebhooks` has no `take`, `skip` or `cursor`, so it returns every Webhook row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/features/webhooks/lib/repository/WebhookRepository.ts",
+      "line": 568,
+      "data": {
+       "model": "Webhook",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.webhook.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1ff335ff2185070d5295a13509aa4c65"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/prisma/cleanup-pbac.ts",
+    "line": 42,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `cleanupPBACOrganization` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 42,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "7862eebd3717b7187f1eb5dc7d9b9bfb"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "HIGH",
+    "file": "packages/prisma/cleanup-pbac.ts",
+    "line": 52,
+    "title": "N+1 query: `user.delete()` inside a loop",
+    "body": "`user.delete()` in `cleanupPBACOrganization` runs once per iteration of the for-of loop on line 51, which iterates over rows returned by the query on line 42. The number of queries grows with the number of rows.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`user.delete()` runs inside a for-of loop",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 52,
+      "data": {
+       "model": "User",
+       "operation": "delete",
+       "loopKind": "for-of",
+       "loopLine": 51
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "The loop iterates over the result of `user.findMany()` (resolved via symbol analysis)",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 42
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.user.delete({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "4158f1759ba67153959fc69d36493e49"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "HIGH",
+    "file": "packages/prisma/cleanup-pbac.ts",
+    "line": 60,
+    "title": "N+1 query: `role.delete()` inside a loop",
+    "body": "`role.delete()` in `cleanupPBACOrganization` runs once per iteration of the for-of loop on line 59, which iterates over rows returned by the query on line 14. The number of queries grows with the number of rows.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`role.delete()` runs inside a for-of loop",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 60,
+      "data": {
+       "model": "Role",
+       "operation": "delete",
+       "loopKind": "for-of",
+       "loopLine": 59
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "The loop iterates over the result of `team.findFirst()` (resolved via symbol analysis)",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 14
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.role.delete({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "058bda7f580e21a7c1eeaa46f865cae0"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "HIGH",
+    "file": "packages/prisma/cleanup-pbac.ts",
+    "line": 68,
+    "title": "N+1 query: `team.delete()` inside a loop",
+    "body": "`team.delete()` in `cleanupPBACOrganization` runs once per iteration of the for-of loop on line 67, which iterates over rows returned by the query on line 14. The number of queries grows with the number of rows.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`team.delete()` runs inside a for-of loop",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 68,
+      "data": {
+       "model": "Team",
+       "operation": "delete",
+       "loopKind": "for-of",
+       "loopLine": 67
+      }
+     },
+     {
+      "source": "STATIC_SOURCE",
+      "description": "The loop iterates over the result of `team.findFirst()` (resolved via symbol analysis)",
+      "file": "packages/prisma/cleanup-pbac.ts",
+      "line": 14
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.team.delete({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "a2093e63b5c018f13fc2172f776181c6"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+    "line": 906,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `getAttendeeEmailsFromUserIdsFilter` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+      "line": 906,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "47bab300f200e68e956082d4308b5a28"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+    "line": 934,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `getEventTypeIdsFromEventTypeIdsFilter` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+      "line": 934,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "82e1dd97970ef5d7097619b393ad25d5"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+    "line": 945,
+    "title": "Unpaginated `eventType.findMany()`",
+    "body": "`eventType.findMany()` in `getEventTypeIdsFromEventTypeIdsFilter` has no `take`, `skip` or `cursor`, so it returns every EventType row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+      "line": 945,
+      "data": {
+       "model": "EventType",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.eventType.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "1a55cc3d871b42c52966a3bc2f443ff1"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+    "line": 985,
+    "title": "Unpaginated `user.findMany()`",
+    "body": "`user.findMany()` in `getUserIdsFromTeamIds` has no `take`, `skip` or `cursor`, so it returns every User row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/trpc/server/routers/viewer/bookings/get.handler.ts",
+      "line": 985,
+      "data": {
+       "model": "User",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.user.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "fe462bc32e8d28292dd3fb36de221591"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "MISSING_PAGINATION",
+    "severity": "MEDIUM",
+    "confidence": "MEDIUM",
+    "file": "packages/trpc/server/routers/viewer/eventTypes/heavy/update.handler.ts",
+    "line": 404,
+    "title": "Unpaginated `hostGroup.findMany()`",
+    "body": "`hostGroup.findMany()` in `updateHandler` has no `take`, `skip` or `cursor`, so it returns every HostGroup row matching its filter.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "No `take`, `skip` or `cursor` argument",
+      "file": "packages/trpc/server/routers/viewer/eventTypes/heavy/update.handler.ts",
+      "line": 404,
+      "data": {
+       "model": "HostGroup",
+       "operation": "findMany",
+       "hasWhere": true
+      }
+     }
+    ],
+    "suggestedFix": "```ts\nawait prisma.hostGroup.findMany({\n  // ...existing arguments\n  take: pageSize,\n  ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),\n  orderBy: { id: \"asc\" },\n});\n```",
+    "fingerprint": "c928fbb31c1aff91b8443e3035aa6db9"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "packages/trpc/server/routers/viewer/eventTypes/heavy/update.handler.ts",
+    "line": 435,
+    "title": "N+1 query: `hostGroup.update()` inside a loop",
+    "body": "`hostGroup.update()` in `updateHandler` runs once per iteration of the for-of loop on line 434. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`hostGroup.update()` runs inside a for-of loop",
+      "file": "packages/trpc/server/routers/viewer/eventTypes/heavy/update.handler.ts",
+      "line": 435,
+      "data": {
+       "model": "HostGroup",
+       "operation": "update",
+       "loopKind": "for-of",
+       "loopLine": 434
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.hostGroup.update({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "8681b3c47bfb228e3d1fda355aa4690e"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "scripts/prepare-local-for-delegation-credentials-testing.js",
+    "line": 120,
+    "title": "N+1 query: `feature.findUnique()` inside a loop",
+    "body": "`feature.findUnique()` in `main` runs once per iteration of the for-of loop on line 119. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`feature.findUnique()` runs inside a for-of loop",
+      "file": "scripts/prepare-local-for-delegation-credentials-testing.js",
+      "line": 120,
+      "data": {
+       "model": "Feature",
+       "operation": "findUnique",
+       "loopKind": "for-of",
+       "loopLine": 119
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.feature.findUnique({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "26b77b236dbbb7b6e76546d8729ba14e"
+   },
+   {
+    "schemaVersion": 1,
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "severity": "HIGH",
+    "confidence": "MEDIUM",
+    "file": "scripts/prepare-local-for-delegation-credentials-testing.js",
+    "line": 126,
+    "title": "N+1 query: `feature.update()` inside a loop",
+    "body": "`feature.update()` in `main` runs once per iteration of the for-of loop on line 119. The loop's collection could not be traced to a Prisma query, so the row count driving it is unknown.",
+    "evidence": [
+     {
+      "source": "STATIC_SOURCE",
+      "description": "`feature.update()` runs inside a for-of loop",
+      "file": "scripts/prepare-local-for-delegation-credentials-testing.js",
+      "line": 126,
+      "data": {
+       "model": "Feature",
+       "operation": "update",
+       "loopKind": "for-of",
+       "loopLine": 119
+      }
+     }
+    ],
+    "suggestedFix": "```ts\n// Load the related rows with the parent query instead of one query per row:\n//   include: { <relation>: true }\n// or batch the lookup into a single query keyed by the collected ids:\nconst rows = await prisma.feature.update({\n  where: { <key>: { in: ids } },\n});\n```",
+    "fingerprint": "e357448677ce074a0e0d9a5918859827"
+   }
+  ]
+ }
+}

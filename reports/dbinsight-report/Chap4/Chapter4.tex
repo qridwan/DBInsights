@@ -2,7 +2,7 @@
 \label{chap:4}
 
 \section{Overview}
-In this chapter, the experimental results and comparison of the evidence configurations evaluated on the detection of ORM application performance and data-quality issues are reported. The results include six ablation configurations (A, B1, B2, C1, C2 and C3) that are combined with the sensitivity arm A-log. Precision, recall, F1 score, false-positive rate and the recall of each problem type are used to present the performance of the configurations, and a paired comparison of the contribution of each evidence layer is made. Afterwards, the anomaly detectors are evaluated, as well as the analysis cost and the collector overhead, followed by the implemented system and the real-world validation.
+In this chapter, the experimental results and comparison of the evidence configurations evaluated on the detection of ORM application performance and data-quality issues are reported. The results include six ablation configurations (A, B1, B2, C1, C2 and C3) that are combined with the sensitivity arm A-log. Precision, recall, F1 score, false-positive rate and the recall of each problem type are used to present the performance of the configurations, and a paired comparison of the contribution of each evidence layer is made. Afterwards, the anomaly detectors are evaluated, as well as the analysis cost and the collector overhead, followed by the implemented system, the real-world validation and the LLM-based detection.
 
 \section{Dataset and Experimental Setup}
 The ground truth consists of 46 problems planted in the two test applications, 30 of which are performance problems, 12 are data-quality problems and four are schema-divergence problems. The performance issues are in the application source; the data-quality issues are only within the stored rows; and the schema-divergence issues are only in the difference between the schema file and the database.
@@ -368,6 +368,99 @@ The largest of the projects, pet-hotel-backend, reported 556 findings in its las
 
 There is no ground truth for these projects, and the results are not labelled. The numbers in Table \ref{tab:projects} do not make any statement about the number of correct results, but they do indicate that the system can be used for real projects other than the two test applications.
 
+\subsection{Two Large Open-Source Projects Scanned}
+Two popular, well-known open-source projects, Dub \cite{dub_repo} (a link attribution platform) and Cal.diy \cite{caldiy_repo} (the community edition of the Cal.com scheduling platform), were scanned to test the use of the framework on larger production code. Cal.diy is also one of the 30 repositories of the study set, where it was analyzed at an earlier commit; here it is analyzed in more detail. Dub could not be part of the study set, as its license, AGPLv3, is excluded by the selection protocol. Both are monorepos and were scanned at their most recent commit in December 2026 with the repository-based layers only, as no database was running. As Dub declares its schema in 18 separate files that the analyzer is unable to load as one schema, the files were consolidated into a single file prior to the scan. In addition, the LLM-based detection was tested on the first 50 call sites found in each project, using DeepSeek as both Discoverer and Verifier. The results are presented in Table \ref{tab:largeprojects}.
+
+\begin{table}[ht]
+    \centering
+    \caption{Results of the scan of two large open-source projects}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcc}
+      \hline
+      \textbf{Measure} & \textbf{Dub} & \textbf{Cal.diy} \\ \hline
+      Source files analyzed                    & 2,133 & 4,546 \\ \hline
+      Prisma operations seen by the analyzer    & 3     & 488   \\ \hline
+      Deterministic findings                    & 0     & 134   \\ \hline
+      \quad Missing pagination                  & --    & 104   \\ \hline
+      \quad N+1 query in a loop                 & --    & 14    \\ \hline
+      \quad Missing index on a filtered field   & --    & 12    \\ \hline
+      \quad Sequential independent awaits       & --    & 4     \\ \hline
+      Static analysis time (s)                  & 3.4   & 6.4   \\ \hline
+      LLM findings (50 call sites)              & 8     & 11    \\ \hline
+      LLM cost (US\$)                           & 0.013 & 0.013 \\ \hline
+    \end{tabular}
+    \label{tab:largeprojects}
+\end{table}
+
+Both projects were analyzed by the static analyzer in a few seconds; however, there was a considerable difference in the coverage of the analyzer. In Cal.diy, it identified 488 Prisma operations and uncovered 134 findings, the majority of which are in the repository classes inside the \rid{packages/features} folder. In Dub, it was able to identify only 3 Prisma operations in 2,133 source files and reported no finding. Dub's Prisma client is created inside a factory function and exported via a global variable, and without installing the dependencies the type of this client cannot be resolved. This is the same type of coverage gap that was noticed in the open-source study set, and it demonstrates that a lack of findings does not imply that the code is free of issues.
+
+Each of the 14 N+1 findings in Cal.diy was checked against the source code at the reported location, and the outcome is shown in Table \ref{tab:calnplusone}.
+
+\begin{table}[ht]
+    \centering
+    \caption{Outcome of the check of the 14 N+1 findings in Cal.diy}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{p{4.6cm}cp{7cm}}
+      \hline
+      \textbf{Outcome} & \textbf{Findings} & \textbf{Example} \\ \hline
+      Real problem, can be batched & 5 & A webhook query and a delete executed for each scheduled job; record-by-record deletes in a cleanup script \\ \hline
+      Real per-item query, no batch operation in Prisma & 7 & Upserts and updates with different data for each row \\ \hline
+      False alarm & 2 & A loop over a fixed list of two values \\ \hline
+      Total & 14 & \\ \hline
+    \end{tabular}
+    \label{tab:calnplusone}
+\end{table}
+
+Thus, 12 of the 14 findings indicate that a real query was performed per item, and five of these findings could be replaced by a single batched query.
+
+The LLM-based detection is independent of type information, and it detected issues in Dub, where the static analyzer detected almost nothing. Of the eight Dub findings, the three N+1 findings are correct, while the four missing-index findings are false since the fields in the queries are indexed in the full schema, of which the model only sees a small portion, and the missing-pagination finding is false because the query is already limited. In Cal.diy, ten of the eleven LLM findings are sequential awaits in the clean-up code of end-to-end tests, which has no impact in production, and two of them are duplicates. When the project was scanned for the first time, all 50 call sites were selected from a minified package-manager file in the Cal.diy repository and no problems were found, so the folder containing this file was excluded from the discovery step and the project was scanned again. These findings suggest that the discovery step dictates which code the model is asked about, and that the model is not as reliable when it has to rely on schema information that was not presented to it.
+
+\section{Results of the LLM-Based Detection}
+\label{sec:llmresults}
+The four models were used with the LLM-based detection approach on the same 46 problems, with the same scorer as used for the deterministic configurations. The discovery step resulted in 25 call sites (12 for the e-commerce application and 13 for the blog application), all of which were answered by each model. The results are shown in Table \ref{tab:llm} and compared to B2 and C3.
+
+\begin{table}[ht]
+    \centering
+    \caption{LLM-based detection on the 46 injected problems}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lccccccc}
+      \hline
+      \textbf{Model} & \textbf{Access} & \textbf{TP} & \textbf{FP} & \textbf{P (\%)} & \textbf{R (\%)} & \textbf{F1 (\%)} & \textbf{Time (s)} \\ \hline
+      deepseek-chat & Paid & 10 & 1 & 90.9 & 21.7 & 35.1 & 38.7 \\
+      gpt-oss-120b (Groq) & Free & 10 & 5 & 66.7 & 21.7 & 32.8 & 177.2 \\
+      qwen3.8-27b (Groq) & Free & 10 & 0 & 100.0 & 21.7 & 35.7 & 120.0 \\
+      qwen2.5-coder:7b (local) & Free & 4 & 1 & 80.0 & 8.7 & 15.7 & 86.7 \\ \hline
+      B2 (deterministic) & -- & 17 & 0 & 100.0 & 37.0 & 54.0 & -- \\
+      C3 (deterministic) & -- & 33 & 2 & 94.3 & 71.7 & 81.5 & -- \\ \hline
+    \end{tabular}
+    \label{tab:llm}
+\end{table}
+
+The three larger models detected the same 10 problems: all 6 unpaginated queries and 4 of the 6 N+1 problems. As the recall is identical for these models, it is limited by the call sites selected by the discovery step rather than by the model. They differ in precision: qwen3.8-27b raised no false alarm, deepseek-chat raised one missing-index false alarm, and gpt-oss-120b raised five, two of which were proposed categories for indexes in the migration file. The small local model detected only 4 N+1 problems. No model detected a missing index, an excessive relation load or a repeated query, and the data-quality and divergence problems cannot be seen in source code at all. The times for the free cloud models include waiting for their rate limits. A full run with the paid model cost about US\$0.007.
+
+Stability was measured on 30 fixture call sites with five runs each. For deepseek-chat, gpt-oss-120b and qwen2.5-coder:7b, all five runs reached the same decision and produced the same fingerprints for every call site (100\% in both measures).
+
+\begin{table}[ht]
+    \centering
+    \caption{LLM-based detection on the fixtures}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcccc}
+      \hline
+      & \multicolumn{2}{c}{\textbf{Prisma}} & \multicolumn{2}{c}{\textbf{Other libraries}} \\
+      \textbf{Model} & \textbf{Detected} & \textbf{False alarms} & \textbf{Detected} & \textbf{False alarms} \\ \hline
+      deepseek-chat & 2/5 & 0/5 & 21/21 & 0/17 \\
+      gpt-oss-120b (Groq) & 2/5 & 1/5 & 21/21 & 0/17 \\
+      qwen2.5-coder:7b (local) & 1/5 & 0/5 & 21/21 & 0/17 \\ \hline
+    \end{tabular}
+    \label{tab:llmfixtures}
+\end{table}
+
+The fixtures (Table \ref{tab:llmfixtures}) demonstrate that all the models identified the 21 positive cases that are written for Drizzle, TypeORM, Supabase, the \rid{pg} driver and raw SQL without reporting any near-miss case. The models were only able to identify one or two of the five cases on the Prisma fixtures, to which the deterministic rules apply, and gpt-oss-120b also reported one Prisma near-miss case.
+
 \section{Overall Comparison}
 The results of the study for each of the hypotheses, as well as the configurations compared for each hypothesis, are summarized in Table \ref{tab:hypotheses}.
 
@@ -384,6 +477,7 @@ The results of the study for each of the hypotheses, as well as the configuratio
       Runtime analysis provides stronger evidence than static analysis alone & C1 vs C2 & Contradicted: 0 gained, no change in confidence \\ \hline
       Anomaly detection identifies meaningful changes & C2 vs C3 & Supported for data characteristics only \\ \hline
       A substantial share of index findings needs no database & B1 vs B2 & Consistent but underpowered: share of 55.6\% \\ \hline
+      LLM-based detection matches the deterministic rules on Prisma code & LLM vs B2 & Contradicted: recall 21.7\% vs 37.0\% \\ \hline
     \end{tabular}
     \label{tab:hypotheses}
 \end{table}
@@ -399,7 +493,29 @@ Hence, the overall recall of the database-based layers is higher than that of th
 
 These results show that a greater number of evidence layers does not necessarily result in higher detection performance. The data-quality layer contributed the largest single increase in recall, while the runtime layer contributed to an increase in the cost but not in the accuracy. The results represent layers of the same framework, and no existing tool was run for comparison.
 
-The LLM-based detection approach is in place and linked with the dashboard, but its stability and accuracy experiments have not been conducted. The AI-detected findings presented in Section \ref{sec:implementation} represent a single scan and are not scored against the ground truth. Thus, the result of this approach is not reported in this chapter.
+The highest precision of the LLM-based detection approach was 100\%, but the highest recall was only 21.7\% on the benchmark (Section \ref{sec:llmresults}), while B2 achieves a recall of 37.0\% without the use of any model and at no cost. Based on the evidence compiled in this study, the two approaches are compared in Table \ref{tab:detvsllm}.
+
+\begin{table}[ht]
+    \centering
+    \caption{Deterministic layers and the LLM-based detection compared}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{p{3cm}p{5.4cm}p{5.4cm}}
+      \hline
+      \textbf{Aspect} & \textbf{Deterministic layers} & \textbf{LLM-based detection} \\ \hline
+      Recall on the benchmark & 37.0\% (B2) and 71.7\% (C3) & At most 21.7\% \\ \hline
+      Coverage & Every operation the analyzer resolves & Only the call sites that the discovery step selects for the model (25 on the benchmark, 50 per project) \\ \hline
+      Schema context & The complete declared and actual schema & A short schema excerpt, which caused all four false index findings in Dub \\ \hline
+      Time and cost & 6.4 s for the whole Cal.diy project, no cost & 39 to 177 s for 25 call sites on the benchmark, a paid or rate-limited service \\ \hline
+      Evidence & Same result on each run, linked to code, schema, query and data evidence & Stable decisions, but the reasoning is in the model's own words \\ \hline
+      Privacy & Runs locally & Source code is sent to a location outside of the organization (unless a local model is used) \\ \hline
+      Database evidence & Detects schema divergence and data-quality problems & Sees only source code \\ \hline
+      Generality & Prisma only, and only if the client can be resolved & Other data-access libraries and code that the analyzer cannot resolve, such as Dub \\ \hline
+    \end{tabular}
+    \label{tab:detvsllm}
+\end{table}
+
+The comparison shows that the LLM-based detection is not a substitute for the deterministic layers, as it detects fewer problems and has no access to the database evidence. Its value is complementary: it covers code that the deterministic analysis is not able to resolve, and it detected all fixture cases for data-access libraries other than Prisma.
 
 \section{Chapter Summary}
-In this chapter the results of six ablation configurations and a sensitivity arm have been presented. In the case of F1 score, the result was best for the full hybrid C3, with the highest F1 score of 81.5\%, while static SQL analysis did not detect any of the problems and B2 detected 17 of them with a precision of 100\% without any database connection. Both the actual schema and the data-quality layer contributed the divergence and data-quality issues, while the runtime layer detected no additional problems at all, and two problem types were not detected by any configuration.
+In this chapter the results of six ablation configurations and a sensitivity arm have been presented. The full hybrid C3 gave the best result, with the highest F1 score of 81.5\%, while static SQL analysis did not detect any problems and B2 detected 17 of them with a precision of 100\% without any database connection. Two problem types were not detected by any configuration, and the divergence and data-quality problems were detected by the actual schema and the data-quality layers, but not by the runtime layer, which found no additional problems. The LLM-based detection achieved a maximum precision of 100\% and a maximum recall of 21.7\%, and its decisions were always stable when repeated runs were performed. An analysis of two large open-source projects revealed that the static analyzer takes seconds but depends on resolving the Prisma client, and that the LLM-based detection produces more false findings than the static analyzer but also covers code that the static analysis cannot see.

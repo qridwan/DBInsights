@@ -1,0 +1,280 @@
+{
+  "groups": {
+    "prisma": {
+      "truePositives": 1,
+      "falseNegatives": 4,
+      "recall": 0.2,
+      "nearMissFalseAlarms": 0,
+      "nearMissTotal": 5,
+      "nearMissFalseAlarmRate": 0.0
+    },
+    "drizzle": {
+      "truePositives": 5,
+      "falseNegatives": 0,
+      "recall": 1.0,
+      "nearMissFalseAlarms": 0,
+      "nearMissTotal": 4,
+      "nearMissFalseAlarmRate": 0.0
+    },
+    "raw-pg": {
+      "truePositives": 5,
+      "falseNegatives": 0,
+      "recall": 1.0,
+      "nearMissFalseAlarms": 0,
+      "nearMissTotal": 4,
+      "nearMissFalseAlarmRate": 0.0
+    },
+    "supabase": {
+      "truePositives": 5,
+      "falseNegatives": 0,
+      "recall": 1.0,
+      "nearMissFalseAlarms": 0,
+      "nearMissTotal": 4,
+      "nearMissFalseAlarmRate": 0.0
+    },
+    "typeorm": {
+      "truePositives": 5,
+      "falseNegatives": 0,
+      "recall": 1.0,
+      "nearMissFalseAlarms": 0,
+      "nearMissTotal": 4,
+      "nearMissFalseAlarmRate": 0.0
+    },
+    "raw-sql": {
+      "truePositives": 1,
+      "falseNegatives": 0,
+      "recall": 1.0,
+      "nearMissFalseAlarms": 0,
+      "nearMissTotal": 1,
+      "nearMissFalseAlarmRate": 0.0
+    }
+  },
+  "cases": [
+    {
+      "group": "prisma",
+      "ruleId": "N_PLUS_ONE_IN_LOOP",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/source/rules/n-plus-one",
+      "hasNearMiss": true,
+      "positiveDetected": false,
+      "nearMissDetected": false
+    },
+    {
+      "group": "prisma",
+      "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/source/rules/missing-index",
+      "hasNearMiss": true,
+      "positiveDetected": false,
+      "nearMissDetected": false
+    },
+    {
+      "group": "prisma",
+      "ruleId": "MISSING_PAGINATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/source/rules/missing-pagination",
+      "hasNearMiss": true,
+      "positiveDetected": false,
+      "nearMissDetected": false
+    },
+    {
+      "group": "prisma",
+      "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/source/rules/sequential-awaits",
+      "hasNearMiss": true,
+      "positiveDetected": false,
+      "nearMissDetected": false
+    },
+    {
+      "group": "prisma",
+      "ruleId": "UNBOUNDED_MUTATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/source/rules/unbounded-mutation",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "drizzle",
+      "ruleId": "N_PLUS_ONE_IN_LOOP",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/drizzle/n-plus-one",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "drizzle",
+      "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/drizzle/missing-index",
+      "hasNearMiss": false,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "drizzle",
+      "ruleId": "MISSING_PAGINATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/drizzle/missing-pagination",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "drizzle",
+      "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/drizzle/sequential-awaits",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "drizzle",
+      "ruleId": "UNBOUNDED_MUTATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/drizzle/unbounded-mutation",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "raw-pg",
+      "ruleId": "N_PLUS_ONE_IN_LOOP",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/raw-pg/n-plus-one",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "raw-pg",
+      "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/raw-pg/missing-index",
+      "hasNearMiss": false,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "raw-pg",
+      "ruleId": "MISSING_PAGINATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/raw-pg/missing-pagination",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "raw-pg",
+      "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/raw-pg/sequential-awaits",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "raw-pg",
+      "ruleId": "UNBOUNDED_MUTATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/raw-pg/unbounded-mutation",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "supabase",
+      "ruleId": "N_PLUS_ONE_IN_LOOP",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/supabase/n-plus-one",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "supabase",
+      "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/supabase/missing-index",
+      "hasNearMiss": false,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "supabase",
+      "ruleId": "MISSING_PAGINATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/supabase/missing-pagination",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "supabase",
+      "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/supabase/sequential-awaits",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "supabase",
+      "ruleId": "UNBOUNDED_MUTATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/supabase/unbounded-mutation",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "typeorm",
+      "ruleId": "N_PLUS_ONE_IN_LOOP",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/typeorm/n-plus-one",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "typeorm",
+      "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/typeorm/missing-index",
+      "hasNearMiss": false,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "typeorm",
+      "ruleId": "MISSING_PAGINATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/typeorm/missing-pagination",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "typeorm",
+      "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/typeorm/sequential-awaits",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "typeorm",
+      "ruleId": "UNBOUNDED_MUTATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/typeorm/unbounded-mutation",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    },
+    {
+      "group": "raw-sql",
+      "ruleId": "UNBOUNDED_MUTATION",
+      "directory": "/Users/macbookpro/Work/personal/DBInsights/fixtures/llm/raw-sql/unbounded-mutation",
+      "hasNearMiss": true,
+      "positiveDetected": true,
+      "nearMissDetected": false
+    }
+  ],
+  "usage": {
+    "discoverer": {
+      "model": "qwen2.5-coder:7b",
+      "calls": 29,
+      "input_tokens": 15605,
+      "output_tokens": 2225,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "verifier": {
+      "model": "qwen2.5-coder:7b",
+      "calls": 23,
+      "input_tokens": 5166,
+      "output_tokens": 952,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    }
+  }
+}

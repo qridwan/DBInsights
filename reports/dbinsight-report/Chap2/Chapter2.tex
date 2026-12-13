@@ -41,10 +41,12 @@ Chandola et al. \cite{chandola2009anomaly} present an overview of anomaly detect
 
 Li et al. \cite{li2024enhancing} proposed an approach that integrates an LLM with static analysis for practical bug detection. In their approach, static analysis is first used to identify the candidates and then the LLM is used to make a judgement for each identified candidate, resulting in fewer false positives from the static analysis.
 
+Rahaman et al. \cite{rahaman2025evaluating} examined the capabilities of LLMs in understanding SQL in various subtasks, including syntax error detection, query performance prediction, query equivalence, and query explanation. They discovered that the models work well on recognition tasks, but fail to achieve adequate performance in more complex semantic reasoning, such as query equivalence and performance estimation.
+
 \section{Comparison with Related Work}
 It has been demonstrated in the past that database problems in ORM-based applications can be detected on both sides of the boundary between the application and the database to a good degree of accuracy. Most application-side approaches \cite{chen2014detecting,yang2018hownot,turcotte2022reformulator} are based on static analysis of source code and identify anti-patterns like the N+1 problem. Database-side approaches are based on the analysis of SQL statements, schemas and workloads \cite{dintyala2020sqlcheck,chaudhuri1997efficient}.
 
-Turcotte et al. \cite{turcotte2022reformulator} were able to successfully locate N+1 patterns via static data-flow analysis, and Dintyala et al. \cite{dintyala2020sqlcheck} were able to diagnose SQL anti-patterns more precisely by taking into account the data and the schema along with the query. Schelter et al. \cite{schelter2018automating} also demonstrated that, given the history of profiling metrics, it is possible to detect data-quality changes. These results demonstrate that each individual technique used in this study already exists. The contribution and the limitation of each reviewed study are compared in Table \ref{tab:reviewed}.
+Turcotte et al. \cite{turcotte2022reformulator} were able to successfully locate N+1 patterns via static data-flow analysis, and Dintyala et al. \cite{dintyala2020sqlcheck} were able to diagnose SQL anti-patterns more precisely by taking into account the data and the schema along with the query. Schelter et al. \cite{schelter2018automating} also demonstrated that, given the history of profiling metrics, it is possible to detect data-quality changes. These results demonstrate that each individual technique used in this study already exists. Open-source tools such as loophound \cite{loophound} also detect ORM queries inside loops statically, but none of the reviewed tools or studies uses an LLM to detect ORM performance problems. The contribution and the limitation of each reviewed study are compared in Table \ref{tab:reviewed}.
 
 The present study goes one step further than the above, assessing six evidence layers and their combination in a common experimental setting and also distinguishing between the declared schema and the actual schema, thus allowing the difference between the two to be quantified.
 
@@ -84,6 +86,7 @@ Abedjan et al. \cite{abedjan2015profiling} & Surveyed methods for profiling rela
 Schelter et al. \cite{schelter2018automating} & Automated data-quality verification with constraints and anomaly detection. & Focuses on data pipelines without schema or source evidence. \\ \hline
 Chandola et al. \cite{chandola2009anomaly} & Surveyed anomaly detection techniques. & General survey that is not specific to database metrics. \\ \hline
 Li et al. \cite{li2024enhancing} & Integrated an LLM with static analysis for bug detection. & Does not target database access and depends on a non-deterministic model. \\ \hline
+Rahaman et al. \cite{rahaman2025evaluating} & Examines the LLM's SQL comprehension on various tasks. & Examines SQL in isolation, not ORM code, and does not detect problems in applications. \\ \hline
 \end{longtable}
 \end{singlespace}
 }

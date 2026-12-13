@@ -2,7 +2,7 @@
 \label{chap:5}
 
 \section{Conclusion}
-All four aims of this study were fulfilled. DBInsight is a hybrid framework that connects evidence from six layers of Prisma/PostgreSQL applications into single scored findings, and it was designed, implemented and evaluated in seven configurations on 46 injected problems. The full hybrid configuration detected 33 of the 46 problems with a precision of 94.3\%, a recall of 71.7\% and an F1 score of 81.5\%. ORM-aware source analysis detected 12 problems that SQL analysis did not, while adding runtime behaviour did not improve precision or recall. Anomaly detection detected all injected data-quality changes at a 1.0\% false-alarm rate, and the data-quality layer contributed 26.0 percentage points of recall for 0.11 seconds of additional CPU time.
+All five aims of this study were achieved. DBInsight is a hybrid framework that correlates the evidence from six layers of Prisma/PostgreSQL applications into single scored findings, and it was designed, implemented and tested in seven configurations across 46 injected problems. The full hybrid configuration detected 33 of the 46 problems, which resulted in a precision of 94.3\%, a recall of 71.7\% and an F1 score of 81.5\%. ORM-aware source analysis found 12 issues which were not identified by SQL analysis, while runtime behaviour was not found to improve the precision or recall. Anomaly detection detected all the injected data-quality changes at a 1.0\% false-alarm rate, with the data-quality layer adding 26.0 percentage points of recall for 0.11 seconds of additional CPU time. Evaluation of the LLM-based detection, using a single paid and three free models, yielded a maximum precision of 100\%, but a maximum recall of only 21.7\%, below that of the deterministic rules, while it also had repeatable results on rerunning and detected all fixture cases for data-access libraries other than Prisma.
 
 \section{Limitations}
 The major drawbacks of this study are:
@@ -14,7 +14,7 @@ The major drawbacks of this study are:
     \item The real code coverage is not complete, since no Prisma operations were found in five of the 30 open-source repositories.
     \item Only one ORM and one database were considered, and the framework was not compared with any other tools.
     \item Anomaly detection was not tested on changes in query behaviour (only on changes in data quality).
-    \item The LLM-based detection approach was implemented but not assessed.
+    \item LLM-based detection was only tested on 25 call sites identified by the line-based discovery pass, impacting recall, and the free models were rate limited which affected the measured times.
     \item The measured times are for experimental conditions and may not represent production workloads.
 \end{itemize}
 
@@ -24,5 +24,5 @@ Possible directions for future work are:
     \item Labelling real project results to quantify the precision of the static rules and how often schemas diverge in real projects.
     \item Adding rules for loading too many relations and for repeated identical queries, which would help in identifying problems that only occur at runtime.
     \item Evaluating the framework on other ORMs and databases to see if it generalises well.
-    \item Exploring the stability and accuracy of the LLM-based detection method, and whether it can match the deterministic layers and at what cost to reproducibility.
+    \item Enhancing the call-site detection of the LLM based detection and providing the model schema and runtime evidence, to determine if the recall of the model can be achieved to that of the deterministic layers.
 \end{itemize}

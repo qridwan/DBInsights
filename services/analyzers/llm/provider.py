@@ -13,6 +13,7 @@ this package, and every test, runs without either installed or an API key set.
 """
 
 import os
+import time
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
@@ -22,6 +23,10 @@ ANTHROPIC_MAX_TOKENS = 1024
 DEEPSEEK_DEFAULT_MODEL = "deepseek-chat"
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 DEEPSEEK_MAX_TOKENS = 1024
+
+OPENAI_COMPATIBLE_MAX_TOKENS = 4096
+RETRY_ATTEMPTS = 8
+RETRY_MAX_DELAY_SECONDS = 60.0
 
 
 @dataclass(frozen=True)
@@ -150,6 +155,123 @@ class DeepSeekProvider:
         return data["choices"][0]["message"]["content"]
 
 
+@dataclass(frozen=True)
+class OpenAICompatiblePreset:
+    """One OpenAI-compatible chat-completions endpoint. `key_env` is None for a local server
+    that needs no key (Ollama). `free` marks endpoints usable at no cost (local, or a free tier),
+    which the experiments report next to the paid providers."""
+
+    base_url: str
+    default_model: str
+    key_env: str | None
+    model_env: str
+    free: bool
+
+
+#: Free (local or free-tier) and paid OpenAI-compatible endpoints. Same request shape as
+#: DeepSeekProvider above; only the base URL, key and default model differ.
+OPENAI_COMPATIBLE_PRESETS: dict[str, OpenAICompatiblePreset] = {
+    # Local, no key, no cost: `ollama pull qwen2.5-coder:7b` then `ollama serve`.
+    "ollama": OpenAICompatiblePreset(
+        os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
+        "qwen2.5-coder:7b",
+        None,
+        "DBINSIGHT_LLM_OLLAMA_MODEL",
+        True,
+    ),
+    # Free tier with a key.
+    "groq": OpenAICompatiblePreset(
+        "https://api.groq.com/openai/v1",
+        "openai/gpt-oss-120b",
+        "GROQ_API_KEY",
+        "DBINSIGHT_LLM_GROQ_MODEL",
+        True,
+    ),
+    "gemini": OpenAICompatiblePreset(
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "gemini-2.5-flash",
+        "GEMINI_API_KEY",
+        "DBINSIGHT_LLM_GEMINI_MODEL",
+        True,
+    ),
+    # OpenRouter: free models carry a ":free" suffix; any other model is paid.
+    "openrouter": OpenAICompatiblePreset(
+        "https://openrouter.ai/api/v1",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "OPENROUTER_API_KEY",
+        "DBINSIGHT_LLM_OPENROUTER_MODEL",
+        True,
+    ),
+    # Paid.
+    "openai": OpenAICompatiblePreset(
+        "https://api.openai.com/v1",
+        "gpt-4o-mini",
+        "OPENAI_API_KEY",
+        "DBINSIGHT_LLM_OPENAI_MODEL",
+        False,
+    ),
+}
+
+
+class OpenAICompatibleProvider:
+    """Any OpenAI-compatible chat-completions endpoint, selected by preset name."""
+
+    def __init__(self, preset: str, model: str | None = None, api_key: str | None = None) -> None:
+        try:
+            import httpx
+        except ImportError as error:  # pragma: no cover - optional dependency
+            raise RuntimeError(
+                "OpenAI-compatible providers need httpx: `uv sync --extra deepseek`"
+            ) from error
+        try:
+            config = OPENAI_COMPATIBLE_PRESETS[preset]
+        except KeyError:
+            raise ValueError(f"unknown OpenAI-compatible preset {preset!r}") from None
+        self.preset = preset
+        self.free = config.free
+        self.name = model or os.environ.get(config.model_env, config.default_model)
+        headers: dict[str, str] = {}
+        if config.key_env is not None:
+            key = api_key or os.environ.get(config.key_env)
+            if not key:
+                raise RuntimeError(f"{preset} provider needs an API key: set {config.key_env}")
+            headers["Authorization"] = f"Bearer {key}"
+        self._client = httpx.Client(base_url=config.base_url, headers=headers, timeout=180.0)
+        self.usage = Usage()
+
+    def complete(self, system: str, user: str) -> str:
+        payload = {
+            "model": self.name,
+            "temperature": 0,
+            # Reasoning models (gpt-oss, qwen3) spend tokens thinking before the JSON reply;
+            # 1024 can leave the visible answer empty.
+            "max_tokens": OPENAI_COMPATIBLE_MAX_TOKENS,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        # Free tiers rate-limit (429) and occasionally 5xx; wait and retry rather than
+        # recording the window as failed, which would understate the model's recall.
+        for attempt in range(RETRY_ATTEMPTS):
+            response = self._client.post("/chat/completions", json=payload)
+            if response.status_code != 429 and response.status_code < 500:
+                break
+            if attempt == RETRY_ATTEMPTS - 1:
+                break
+            retry_after = response.headers.get("retry-after")
+            try:
+                delay = float(retry_after) if retry_after else 0.0
+            except ValueError:
+                delay = 0.0
+            time.sleep(min(max(delay, 2.0 * 2**attempt), RETRY_MAX_DELAY_SECONDS))
+        response.raise_for_status()
+        data = response.json()
+        tokens = data.get("usage") or {}
+        self.usage += Usage(1, tokens.get("prompt_tokens", 0), tokens.get("completion_tokens", 0))
+        return data["choices"][0]["message"]["content"] or ""
+
+
 #: Name -> constructor, for CLIs that let each role (Discoverer, Verifier) pick its provider
 #: independently (M9.6).
 BY_NAME: dict[str, type[Provider]] = {
@@ -157,9 +279,13 @@ BY_NAME: dict[str, type[Provider]] = {
     "deepseek": DeepSeekProvider,
 }
 
+#: Every name `build_provider` accepts, for CLI `choices=`.
+PROVIDER_NAMES: tuple[str, ...] = tuple(sorted({*BY_NAME, *OPENAI_COMPATIBLE_PRESETS}))
 
-def build_provider(name: str) -> Provider:
-    try:
-        return BY_NAME[name]()
-    except KeyError:
-        raise ValueError(f"unknown provider {name!r}; choose one of {sorted(BY_NAME)}") from None
+
+def build_provider(name: str, model: str | None = None) -> Provider:
+    if name in BY_NAME:
+        return BY_NAME[name](model=model)  # type: ignore[call-arg]
+    if name in OPENAI_COMPATIBLE_PRESETS:
+        return OpenAICompatibleProvider(name, model=model)
+    raise ValueError(f"unknown provider {name!r}; choose one of {list(PROVIDER_NAMES)}")

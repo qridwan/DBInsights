@@ -9,7 +9,7 @@ In the study, two groups of evidence are considered: evidence which is available
 This chapter also includes the system architecture and the evaluation measures used in the study.
 
 \section{Work Flow}
-The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. The workflow summarizes the major stages of the study, from preparation of the test applications to the final statistical analysis.
+The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. The workflow summarizes the major stages of the study, from preparation of the test applications to the final statistical analysis. The LLM based detection is performed on the same test applications, and results are compared to the same manifest as the deterministic configurations, but as a separate branch.
 
 \begin{figure}[ht!]
 \centering
@@ -29,6 +29,9 @@ The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. 
 \draw [arrow] (score) -- (abl);
 \draw [arrow] (abl) -- (stat);
 \draw [arrow] (stat) -- (stop);
+\node (llm) [process, text width=3cm] at ([xshift=6.2cm]corr) {LLM-based detection (Discoverer and Verifier)};
+\draw [arrow] (inject.east) -| (llm.north);
+\draw [arrow] (llm.south) |- (score.east);
 \end{tikzpicture}
 \caption{Flow chart.}
 \label{fig:flowchart}
@@ -116,8 +119,7 @@ The read-only connection to the live database is used by the data-quality profil
 Time windows over the creation-time column of each table are used to create a history. Twelve consecutive 30-day windows are profiled, and each window is stored as a separate run. The profiler does not apply any threshold and makes no judgement. Also, a referential-integrity check finds the number of child rows that have a foreign-key value for which there is no parent row, for each declared relation.
 
 \subsubsection{Anomaly Detection:}
-Three interpretable detectors judge the current value of a metric with respect to the history of the same metric. There is no fixed threshold; the expected range is learned from the history of each column.on{SQL Analysis:}
-SQL analysis is based on SQL statements, using the SQLGlot parser \cite{sqlglot}. In the base configuration, it is given the SQL text 
+Three interpretable detectors judge the current value of a metric with respect to the history of the same metric. There is no fixed threshold; the expected range is learned from the history of each column.
 
 For a history $x_1,\dots,x_n$ with mean $\mu$ and sample standard deviation $\sigma$, the z-score detector uses the standard formulation \cite{chandola2009anomaly} and accepts an observation $x$ within the range
 \begin{equation}
@@ -181,8 +183,10 @@ The approach consists of two stages. During the first stage, the candidate call 
 
 All code windows are scrubbed of secrets and connection strings before being sent to the model. The fingerprint of a finding by an LLM is based on the call site that was found by the discovery step, and not on the text that was written by the model. These findings are marked separately and are not part of the evidence of the static rules.
 
+Four models are used to evaluate the approach, including a paid model (DeepSeek \rid{deepseek-chat}) and three free models, two served by Groq (\rid{gpt-oss-120b} and \rid{qwen3.8-27b}) and one served locally via Ollama (\rid{qwen2.5-coder:7b}). The same prompts are used for all the models, and in each run the Discoverer uses the same model as the Verifier. Three experiments are conducted. First, the approach is evaluated on the same 46 injected problems and with the same scorer as the deterministic configurations, to make the precision, recall and F1 score directly comparable. Second, its stability is checked by running each of 30 fixture call sites five times and checking whether all the runs result in the same decision and the same fingerprint. Third, it is used on small fixtures that have been written for Prisma and for other data-access libraries (Drizzle, TypeORM, Supabase, the \rid{pg} driver and raw SQL), each with a positive case that must be reported and a near-miss case that must not be reported.
+
 \subsection{System Architecture}
-Figure \ref{fig:architecture} shows the overall system architecture of the framework. It starts with the six evidence sources, then goes through the correlation engine to the findings displayed to the developer. The sources are broken down into two categories – sources that can be accessed from the repository and those that require database access.
+Figure \ref{fig:architecture} shows the overall system architecture of the framework. It starts with the six evidence sources, then goes through the correlation engine to the findings displayed to the developer. The LLM-based detection forms a separate path from the source code to the findings. The sources are broken down into two categories – sources that can be accessed from the repository and those that require database access.
 
 \begin{figure}[ht!]
 \centering
@@ -208,6 +212,9 @@ Figure \ref{fig:architecture} shows the overall system architecture of the frame
 \draw [arrow] (eng.east |- fnd.west) -- (fnd.west);
 \draw [arrow] (fnd) -- (dash);
 \draw [arrow, dashed] (dash) -- (ai);
+\node (llm) [process, minimum width=2.8cm, text width=2.6cm] at (6.2,1.6) {LLM-based detection};
+\draw [arrow] (l1.north) |- (llm.west);
+\draw [arrow, dashed] (llm.east) -| (fnd.north);
 \end{tikzpicture}
 \caption{System architecture of the hybrid analysis framework.}
 \label{fig:architecture}
@@ -221,6 +228,7 @@ The top branch can be run in a development environment or in a continuous-integr
     \item \textbf{Actual schema:} The actual tables, columns and indexes are pulled from the database catalog and matched against the declared schema; indexes that exist but are not declared, or are declared but were never applied, are displayed.
     \item \textbf{Runtime query stream:} Each query is recorded by a collector attached to the running application, with its normalised shape, execution time and number of executions within a request, highlighting whether a pattern in the source code is causing slow or repeated queries.
     \item \textbf{Data-quality profile:} Statistics about the data, like the ratio of NULLs, distinct value count and value distribution, are collected over time, and a change is only reported if the majority of the anomaly detectors (z-score, IQR and moving average) agree.
+    \item \textbf{LLM-based detection:} Code that has been scrubbed of secrets from windows around callsites in a repository is evaluated by a Discoverer and an independent Verifier, and a candidate is deemed a finding when both agree. These findings will not be fed into the correlation engine and will be reflected on a separate sheet from the deterministic findings.
     \item \textbf{Correlation engine:} Evidence is grouped by code location or by database object, and competing hypotheses are scored with supporting and conflicting evidence, thus providing greater confidence when a problem is corroborated across multiple layers.
     \item \textbf{Scored findings:} All accepted hypotheses are consolidated as findings with a type, severity, confidence, evidence list and a stable fingerprint that can be matched between scans.
     \item \textbf{Dashboard with evidence chain:} Results are presented in a web dashboard (Next.js and FastAPI), where each finding is accompanied by a chain of evidence indicating the layer each evidence item came from.

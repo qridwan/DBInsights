@@ -1,0 +1,172 @@
+{
+ "dubinc/dub.link": {
+  "windows": 50,
+  "candidates": 13,
+  "confirmed": 8,
+  "errors": 0,
+  "byRule": {
+   "MISSING_INDEX_ON_FILTERED_FIELD": 4,
+   "N_PLUS_ONE_IN_LOOP": 3,
+   "MISSING_PAGINATION": 1
+  },
+  "usage": {
+   "calls": 63,
+   "inputTokens": 39711,
+   "outputTokens": 4028
+  },
+  "costUsd": 0.012810840000000002,
+  "findings": [
+   {
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "file": "apps/web/app/(ee)/api/cron/cleanup/e2e-tests/route.ts",
+    "line": 43,
+    "severity": "HIGH",
+    "title": "Missing Index On Filtered Field (LLM-detected)"
+   },
+   {
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "file": "apps/web/app/(ee)/api/cron/cleanup/link-retention/route.ts",
+    "line": 32,
+    "severity": "HIGH",
+    "title": "N Plus One In Loop (LLM-detected)"
+   },
+   {
+    "ruleId": "MISSING_PAGINATION",
+    "file": "apps/web/app/(ee)/api/cron/cleanup/link-retention/route.ts",
+    "line": 73,
+    "severity": "MEDIUM",
+    "title": "Missing Pagination (LLM-detected)"
+   },
+   {
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "file": "apps/web/app/(ee)/api/cron/cleanup/link-retention/route.ts",
+    "line": 73,
+    "severity": "HIGH",
+    "title": "Missing Index On Filtered Field (LLM-detected)"
+   },
+   {
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "file": "apps/web/app/(ee)/api/cron/domains/renewal-payments/route.ts",
+    "line": 31,
+    "severity": "HIGH",
+    "title": "Missing Index On Filtered Field (LLM-detected)"
+   },
+   {
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "file": "apps/web/app/(ee)/api/cron/domains/update/route.ts",
+    "line": 124,
+    "severity": "HIGH",
+    "title": "N Plus One In Loop (LLM-detected)"
+   },
+   {
+    "ruleId": "N_PLUS_ONE_IN_LOOP",
+    "file": "apps/web/app/(ee)/api/cron/domains/verify/route.ts",
+    "line": 55,
+    "severity": "HIGH",
+    "title": "N Plus One In Loop (LLM-detected)"
+   },
+   {
+    "ruleId": "MISSING_INDEX_ON_FILTERED_FIELD",
+    "file": "apps/web/app/(ee)/api/cron/import/csv/route.ts",
+    "line": 321,
+    "severity": "HIGH",
+    "title": "Missing Index On Filtered Field (LLM-detected)"
+   }
+  ]
+ },
+ "calcom/cal.diy": {
+  "windows": 50,
+  "candidates": 13,
+  "confirmed": 11,
+  "errors": 0,
+  "byRule": {
+   "SEQUENTIAL_INDEPENDENT_AWAITS": 10,
+   "MISSING_PAGINATION": 1
+  },
+  "usage": {
+   "calls": 63,
+   "inputTokens": 41728,
+   "outputTokens": 3666
+  },
+  "costUsd": 0.01322356,
+  "findings": [
+   {
+    "ruleId": "MISSING_PAGINATION",
+    "file": "apps/api/v2/src/modules/api-keys/api-keys-repository.ts",
+    "line": 18,
+    "severity": "MEDIUM",
+    "title": "Missing Pagination (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/oauth2/controllers/oauth2.controller.e2e-spec.ts",
+    "line": 442,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/oauth2/controllers/oauth2.controller.e2e-spec.ts",
+    "line": 439,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/oauth2/controllers/oauth2.controller.e2e-spec.ts",
+    "line": 441,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/oauth2/controllers/oauth2.controller.e2e-spec.ts",
+    "line": 443,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/strategies/api-auth/api-auth.strategy.e2e-spec.ts",
+    "line": 363,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/strategies/api-auth/api-auth.strategy.e2e-spec.ts",
+    "line": 364,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/strategies/api-auth/api-auth.strategy.e2e-spec.ts",
+    "line": 365,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/strategies/api-auth/api-auth.strategy.e2e-spec.ts",
+    "line": 367,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/strategies/api-auth/api-auth.strategy.e2e-spec.ts",
+    "line": 363,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   },
+   {
+    "ruleId": "SEQUENTIAL_INDEPENDENT_AWAITS",
+    "file": "apps/api/v2/src/modules/auth/strategies/api-auth/api-auth.strategy.e2e-spec.ts",
+    "line": 365,
+    "severity": "MEDIUM",
+    "title": "Sequential Independent Awaits (LLM-detected)"
+   }
+  ]
+ }
+}

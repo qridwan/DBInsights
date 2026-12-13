@@ -1,0 +1,639 @@
+{
+  "discoverer": {
+    "provider": "ollama",
+    "model": "qwen2.5-coder:7b",
+    "calls": 25,
+    "input_tokens": 16485,
+    "output_tokens": 1298,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "costUsd": null
+  },
+  "verifier": {
+    "provider": "ollama",
+    "model": "qwen2.5-coder:7b",
+    "calls": 9,
+    "input_tokens": 3068,
+    "output_tokens": 511,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "costUsd": null
+  },
+  "pooled": {
+    "tp": 4,
+    "fp": 1,
+    "fn": 42,
+    "duplicates": 0,
+    "precision": 0.8,
+    "recall": 0.08695652173913043,
+    "f1": 0.1568627450980392
+  },
+  "byProblemType": {
+    "n_plus_one": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 2,
+      "duplicates": 0,
+      "precision": 0.8,
+      "recall": 0.6666666666666666,
+      "f1": 0.7272727272727272
+    },
+    "missing_index": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "excessive_relation_loading": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "repeated_identical_query": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "unpaginated_find_many": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "null_spike": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "duplicate_spike": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "distribution_shift": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "orphaned_foreign_key": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "index_not_declared": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "declared_index_not_applied": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "duplicates": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    }
+  },
+  "apps": [
+    {
+      "app": "ecommerce",
+      "windows": 12,
+      "failedWindows": 0,
+      "seconds": 40.64785445807502,
+      "errors": [],
+      "score": {
+        "app": "ecommerce",
+        "perProblemType": [
+          {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "duplicates": 0,
+            "problemType": "n_plus_one",
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571428571428571
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "missing_index",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "excessive_relation_loading",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "repeated_identical_query",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "unpaginated_find_many",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "problemType": "null_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "duplicate_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "distribution_shift",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "orphaned_foreign_key",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "index_not_declared",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "declared_index_not_applied",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "perCategory": [
+          {
+            "tp": 3,
+            "fp": 1,
+            "fn": 12,
+            "duplicates": 0,
+            "category": "performance",
+            "precision": 0.75,
+            "recall": 0.2,
+            "f1": 0.31578947368421056
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 9,
+            "duplicates": 0,
+            "category": "data_quality",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "category": "schema_divergence",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "aggregate": {
+          "tp": 3,
+          "fp": 1,
+          "fn": 23,
+          "duplicates": 0,
+          "precision": 0.75,
+          "recall": 0.11538461538461539,
+          "f1": 0.19999999999999998
+        },
+        "matches": [
+          {
+            "entryId": "ecom-n1-02",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/categories/overview/route.ts",
+            "line": 21,
+            "fingerprint": "llm:982efc234b2cfdef"
+          },
+          {
+            "entryId": "ecom-n1-03",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/orders/[id]/invoice/route.ts",
+            "line": 28,
+            "fingerprint": "llm:8070db4d46e20212"
+          },
+          {
+            "entryId": "ecom-n1-01",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/orders/recent/route.ts",
+            "line": 18,
+            "fingerprint": "llm:fbc2cc5e1c854070"
+          }
+        ],
+        "missed": [
+          "ecom-div-01",
+          "ecom-div-02",
+          "ecom-dq-dup-01",
+          "ecom-dq-null-01",
+          "ecom-dq-null-02",
+          "ecom-dq-orphan-01",
+          "ecom-dq-orphan-02",
+          "ecom-dq-orphan-03",
+          "ecom-dq-shift-01",
+          "ecom-dq-shift-02",
+          "ecom-dq-shift-03",
+          "ecom-ex-01",
+          "ecom-ex-02",
+          "ecom-ex-03",
+          "ecom-mi-01",
+          "ecom-mi-02",
+          "ecom-mi-03",
+          "ecom-rq-01",
+          "ecom-rq-02",
+          "ecom-rq-03",
+          "ecom-up-01",
+          "ecom-up-02",
+          "ecom-up-03"
+        ],
+        "falsePositives": [
+          {
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "problemType": "n_plus_one",
+            "file": "src/app/api/stats/revenue/route.ts",
+            "line": 16,
+            "fingerprint": "llm:88b1c923cf6c30f7"
+          }
+        ],
+        "duplicates": []
+      },
+      "findings": [
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/categories/overview/route.ts",
+          "line": 21,
+          "endLine": 21,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "A database call is made once per iteration of a loop over a previous query's results, instead of one batched call.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "categories.map(async (category) => ({ ...category, products: await prisma.product.findMany({ where: { categoryId: category.id }, orderBy: [{ createdAt: \"desc\" }, { id: \"desc\" }], take: PRODUCTS_PER_CATEGORY, select: { id: true, name: true, priceCents: true }, }), }))",
+              "file": "src/app/api/categories/overview/route.ts",
+              "line": 21
+            }
+          ],
+          "fingerprint": "llm:982efc234b2cfdef",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/orders/[id]/invoice/route.ts",
+          "line": 28,
+          "endLine": 28,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "A database call is made once per iteration of a loop over a previous query's results, instead of one batched call.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const product = await prisma.product.findUnique({ where: { id: item.productId }, select: { sku: true, name: true }, });",
+              "file": "src/app/api/orders/[id]/invoice/route.ts",
+              "line": 28
+            }
+          ],
+          "fingerprint": "llm:8070db4d46e20212",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/orders/recent/route.ts",
+          "line": 18,
+          "endLine": 18,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "A database call is made once per iteration of a loop over a previous query's results, instead of one batched call.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const customer = await prisma.customer.findUnique({ where: { id: order.customerId }, select: { id: true, name: true, email: true }, });",
+              "file": "src/app/api/orders/recent/route.ts",
+              "line": 18
+            }
+          ],
+          "fingerprint": "llm:fbc2cc5e1c854070",
+          "detector": "llm"
+        },
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/stats/revenue/route.ts",
+          "line": 16,
+          "endLine": 20,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "The code makes a database call for each order in the loop, instead of batching the calls.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "for (const order of orders) {",
+              "file": "src/app/api/stats/revenue/route.ts",
+              "line": 16
+            }
+          ],
+          "fingerprint": "llm:88b1c923cf6c30f7",
+          "detector": "llm"
+        }
+      ]
+    },
+    {
+      "app": "blog",
+      "windows": 13,
+      "failedWindows": 0,
+      "seconds": 46.04315612500068,
+      "errors": [],
+      "score": {
+        "app": "blog",
+        "perProblemType": [
+          {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "problemType": "n_plus_one",
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "missing_index",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "excessive_relation_loading",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "repeated_identical_query",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "problemType": "unpaginated_find_many",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "null_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "problemType": "duplicate_spike",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "index_not_declared",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "duplicates": 0,
+            "problemType": "declared_index_not_applied",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "perCategory": [
+          {
+            "tp": 1,
+            "fp": 0,
+            "fn": 14,
+            "duplicates": 0,
+            "category": "performance",
+            "precision": 1.0,
+            "recall": 0.06666666666666667,
+            "f1": 0.125
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "duplicates": 0,
+            "category": "data_quality",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "duplicates": 0,
+            "category": "schema_divergence",
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        ],
+        "aggregate": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 19,
+          "duplicates": 0,
+          "precision": 1.0,
+          "recall": 0.05,
+          "f1": 0.09523809523809523
+        },
+        "matches": [
+          {
+            "entryId": "blog-n1-03",
+            "ruleId": "N_PLUS_ONE_IN_LOOP",
+            "file": "src/app/api/tags/[slug]/posts/route.ts",
+            "line": 21,
+            "fingerprint": "llm:8c1ec621df3ecc1e"
+          }
+        ],
+        "missed": [
+          "blog-div-01",
+          "blog-div-02",
+          "blog-dq-dup-01",
+          "blog-dq-dup-02",
+          "blog-dq-null-01",
+          "blog-ex-01",
+          "blog-ex-02",
+          "blog-ex-03",
+          "blog-mi-01",
+          "blog-mi-02",
+          "blog-mi-03",
+          "blog-n1-01",
+          "blog-n1-02",
+          "blog-rq-01",
+          "blog-rq-02",
+          "blog-rq-03",
+          "blog-up-01",
+          "blog-up-02",
+          "blog-up-03"
+        ],
+        "falsePositives": [],
+        "duplicates": []
+      },
+      "findings": [
+        {
+          "schemaVersion": 2,
+          "ruleId": "N_PLUS_ONE_IN_LOOP",
+          "severity": "HIGH",
+          "confidence": "HIGH",
+          "file": "src/app/api/tags/[slug]/posts/route.ts",
+          "line": 21,
+          "endLine": 21,
+          "title": "N Plus One In Loop (LLM-detected)",
+          "body": "A database call is made once per iteration of a loop over a previous query's results, instead of one batched call.",
+          "evidence": [
+            {
+              "source": "STATIC_SOURCE",
+              "description": "const post = await prisma.post.findUnique({ where: { id: link.postId }, select: { id: true, title: true, slug: true, excerpt: true, status: true, publishedAt: true }, });",
+              "file": "src/app/api/tags/[slug]/posts/route.ts",
+              "line": 21
+            }
+          ],
+          "fingerprint": "llm:8c1ec621df3ecc1e",
+          "detector": "llm"
+        }
+      ]
+    }
+  ]
+}

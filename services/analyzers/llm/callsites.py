@@ -47,6 +47,9 @@ SKIPPED_DIRS = {
     "public",
     "vendor",
     "static",
+    # Package-manager releases committed to the repository (Yarn Berry's .yarn/releases/*.cjs):
+    # one minified file filled every window of a real monorepo scan before any app code.
+    ".yarn",
 }
 
 #: Lines of context shown either side of a call site.

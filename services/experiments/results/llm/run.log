@@ -1,0 +1,51 @@
+== bench groq gpt-oss
+discoverer=openai/gpt-oss-120b verifier=openai/gpt-oss-120b
+ecommerce ...
+blog ...
+pooled: tp=10 fp=5 fn=36 P=66.7% R=21.7% F1=32.8%
+discoverer (openai/gpt-oss-120b): 25 calls, 18183 in / 7676 out tokens, cost unknown (no rate in pricing.json)
+verifier (openai/gpt-oss-120b): 16 calls, 6615 in / 4194 out tokens, cost unknown (no rate in pricing.json)
+wrote experiments/results/llm/benchmark_groq_gptoss120b.json
+== bench groq qwen
+discoverer=qwen/qwen3.8-27b verifier=qwen/qwen3.8-27b
+ecommerce ...
+blog ...
+pooled: tp=10 fp=0 fn=36 P=100.0% R=21.7% F1=35.7%
+discoverer (qwen/qwen3.8-27b): 25 calls, 17167 in / 1848 out tokens, cost unknown (no rate in pricing.json)
+verifier (qwen/qwen3.8-27b): 10 calls, 3472 in / 839 out tokens, cost unknown (no rate in pricing.json)
+wrote experiments/results/llm/benchmark_groq_qwen3.json
+== stability deepseek
+unanimous decision rate: 100.0% | fingerprint consistency: 100.0%
+discoverer (deepseek-chat): 150 calls, 82445 in / 12391 out tokens, $0.0283
+verifier (deepseek-chat): 135 calls, 31035 in / 8941 out tokens, $0.0124
+wrote experiments/results/llm/stability_deepseek.json
+== accuracy deepseek
+26 fixture cases ...
+drizzle    recall=100% near-miss false alarms: 0/4
+prisma     recall=40% near-miss false alarms: 0/5
+raw-pg     recall=100% near-miss false alarms: 0/4
+raw-sql    recall=100% near-miss false alarms: 0/1
+supabase   recall=100% near-miss false alarms: 0/4
+typeorm    recall=100% near-miss false alarms: 0/4
+discoverer (deepseek-chat): 28 calls, 15380 in / 2019 out tokens, $0.0052
+verifier (deepseek-chat): 23 calls, 5232 in / 1424 out tokens, $0.0021
+wrote experiments/results/llm/accuracy_deepseek.json
+== stability groq
+unanimous decision rate: 100.0% | fingerprint consistency: 100.0%
+discoverer (openai/gpt-oss-120b): 150 calls, 90105 in / 33843 out tokens, cost unknown (no rate in pricing.json)
+verifier (openai/gpt-oss-120b): 150 calls, 45402 in / 31098 out tokens, cost unknown (no rate in pricing.json)
+wrote experiments/results/llm/stability_groq_gptoss120b.json
+== accuracy groq
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/macbookpro/Work/personal/DBInsights/services/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/macbookpro/Work/personal/DBInsights/services/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/macbookpro/.local/share/uv/python/cpython-3.12.14-macos-aarch64-none/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/Users/macbookpro/Work/personal/DBInsights/services/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ReadTimeout: The read operation timed out
+== ALL DONE

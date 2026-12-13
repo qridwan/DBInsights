@@ -259,7 +259,7 @@ function deactivate(button, xs) {
 
 
 def test_vendor_and_static_directories_are_never_scanned(tmp_path):
-    for relpath in ("vendor/pkg/lib.js", "static/bundle.js"):
+    for relpath in ("vendor/pkg/lib.js", "static/bundle.js", ".yarn/releases/yarn-4.12.0.cjs"):
         write(
             tmp_path,
             relpath,

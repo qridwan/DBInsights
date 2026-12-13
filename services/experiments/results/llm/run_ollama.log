@@ -1,0 +1,27 @@
+== bench ollama
+discoverer=qwen2.5-coder:7b verifier=qwen2.5-coder:7b
+ecommerce ...
+blog ...
+pooled: tp=4 fp=1 fn=42 P=80.0% R=8.7% F1=15.7%
+discoverer (qwen2.5-coder:7b): 25 calls, 16485 in / 1298 out tokens, cost unknown (no rate in pricing.json)
+verifier (qwen2.5-coder:7b): 9 calls, 3068 in / 511 out tokens, cost unknown (no rate in pricing.json)
+wrote experiments/results/llm/benchmark_ollama_qwen25coder7b.json
+== stability ollama
+unanimous decision rate: 100.0% | fingerprint consistency: 100.0%
+discoverer (qwen2.5-coder:7b): 150 calls, 80890 in / 11595 out tokens, cost unknown (no rate in pricing.json)
+verifier (qwen2.5-coder:7b): 135 calls, 30730 in / 6555 out tokens, cost unknown (no rate in pricing.json)
+wrote experiments/results/llm/stability_ollama_qwen25coder7b.json
+== accuracy ollama
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/macbookpro/Work/personal/DBInsights/services/analyzers/llm/pipeline.py", line 97, in run
+    candidate, discoverer_reply = discover(discoverer, window)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/macbookpro/Work/personal/DBInsights/services/analyzers/llm/pipeline.py", line 53, in discover
+    return parse_candidate(reply), reply
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/macbookpro/Work/personal/DBInsights/services/analyzers/llm/parse.py", line 31, in parse_candidate
+    raise LlmPipelineError(f"not a valid candidate: {error}") from error
+analyzers.llm.parse.LlmPipelineError: not a valid candidate: 1 validation error for Candidate
+  Input should be a valid dictionary or instance of Candidate [type=model_type, input_value=[{'matches': True, 'rule_...eatedAt: "desc" } });'}], input_type=list]
+    For further information visit https://errors.pydantic.dev/2.13/v/model_type
+== ALL DONE

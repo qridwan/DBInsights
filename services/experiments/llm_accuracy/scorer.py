@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from analyzers.llm.callsites import find_call_sites
+from analyzers.llm.parse import LlmPipelineError
 from analyzers.llm.pipeline import run
 from analyzers.llm.provider import Provider
 
@@ -42,7 +43,11 @@ def _rule_detected(
         if Path(w.file).stem == filename_stem
     ]
     for window in windows:
-        result = run(discoverer, verifier, window)
+        try:
+            result = run(discoverer, verifier, window)
+        except LlmPipelineError:
+            # A reply outside the contract produces no finding; same as the benchmark runner.
+            continue
         if result.finding is not None and result.finding.rule_id == rule_id:
             return True
     return False
