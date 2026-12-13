@@ -2,7 +2,7 @@
 \label{chap:5}
 
 \section{Conclusion}
-All three aims of this study were fulfilled. DBInsight is a hybrid framework that connects evidence from six layers of Prisma/PostgreSQL applications into single scored findings, and it was designed, implemented and evaluated in seven configurations on 46 injected problems. The full hybrid configuration detected 33 of the 46 problems with a precision of 94.3\%, a recall of 71.7\% and an F1 score of 81.5\% (RQ1). ORM-aware source analysis detected 12 problems that SQL analysis did not (RQ2), while adding runtime behaviour did not improve precision or recall (RQ3). Anomaly detection detected all injected data-quality changes at a 1.0\% false-alarm rate (RQ4), and the data-quality layer contributed 26.0 percentage points of recall for 0.11 seconds of additional CPU time (RQ5).
+All four aims of this study were fulfilled. DBInsight is a hybrid framework that connects evidence from six layers of Prisma/PostgreSQL applications into single scored findings, and it was designed, implemented and evaluated in seven configurations on 46 injected problems. The full hybrid configuration detected 33 of the 46 problems with a precision of 94.3\%, a recall of 71.7\% and an F1 score of 81.5\%. ORM-aware source analysis detected 12 problems that SQL analysis did not, while adding runtime behaviour did not improve precision or recall. Anomaly detection detected all injected data-quality changes at a 1.0\% false-alarm rate, and the data-quality layer contributed 26.0 percentage points of recall for 0.11 seconds of additional CPU time.
 
 \section{Limitations}
 The major drawbacks of this study are:

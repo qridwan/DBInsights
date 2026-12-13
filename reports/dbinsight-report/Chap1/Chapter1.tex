@@ -3,7 +3,7 @@
 \section{Overview}
 Detecting database issues is a significant research field whose goal is to automatically detect performance and data-quality issues in software before they impact its users. Apps developed using an Object-Relational Mapping (ORM) framework provide a convenient but difficult setting for this task, since the database is accessed without using SQL code, but rather through an object interface. This study is focused upon ORM-based applications that use Prisma with PostgreSQL and evaluates how much each piece of evidence helps to identify these problems.
 
-This chapter presents the study of hybrid static and runtime analysis of ORM-based applications. It presents the background of the study, motivation, problem statement, research questions, contributions and the overall organisation of the report.
+This chapter presents the study of hybrid static and runtime analysis of ORM-based applications. It presents the background of the study, motivation, problem statement, objectives, contributions and the overall organisation of the report.
 
 \section{Background of the Study}
 Most web applications today make use of a relational database that they access through an ORM. An ORM can be used to load and store a row from the database as a simple object of the programming language, and it dynamically generates the SQL statements at runtime. This abstraction can help to improve productivity, but it hides the cost of each database access from the developer \cite{chen2014detecting,yang2018hownot}.
@@ -45,19 +45,12 @@ Some evidence is available from the source repository alone, while other evidenc
 
 \section{Objectives}
 The objectives of this project are:
-\begin{enumerate}
+\begin{itemize}
     \item To design and implement a framework that combines static and runtime analysis to detect database performance and data-quality problems in ORM-based applications.
+    \item To generate a benchmark data set of two test applications with deterministic seed data and 46 injected ground-truth problems, and to analyse the benchmark data set as described in Section \ref{sec:dataanalysis}.
     \item To relate evidence from application source code, SQL, the declared schema, the actual schema, runtime query behaviour and data-quality statistics into single scored findings.
     \item To compare evidence configurations with precision, recall, F1 score and false-positive rate, and to measure their detection latency and analysis overhead.
-\end{enumerate}
-
-This study also answers the following research questions:
-\begin{enumerate}
-    \item \textbf{RQ1:} How effective is a hybrid static and runtime method to identify performance and data-quality problems in ORM-based applications?
-    \item \textbf{RQ2:} Does ORM-aware source analysis find issues that are missed by SQL analysis?
-    \item \textbf{RQ3:} Is it possible to obtain better precision and recall when static analysis is used together with runtime behaviour?
-    \item \textbf{RQ4:} Is it possible to detect unexpected changes in query behaviour and data characteristics using statistical anomaly detection?
-    \item \textbf{RQ5:} What are the pros and cons of balancing detection accuracy, false positives and false negatives against analysis overhead?\end{enumerate}
+\end{itemize}
 
 \section{Contribution}
 This study presents DBInsight, a hybrid framework to collect evidence from six layers of a Prisma/PostgreSQL application, including evidence that can be retrieved from the source repository alone and evidence that needs to be retrieved from the database. Its correlation engine evaluates the score of hypotheses which compete with each other in the same location based on supporting and conflicting evidence, and the declared schema and the actual schema are maintained as two different sources to investigate the difference between them. Strengths and weaknesses of each layer are investigated by means of standard performance measures, statistical tests and analysis overhead and by comparing seven evidence configurations against a ground truth of 46 injected problems, which revealed one layer that did not enhance detection. The study also offers a dashboard that showcases each finding, accompanied by an evidence chain, and also offers an explanation layer powered by AI that cannot affect the findings.

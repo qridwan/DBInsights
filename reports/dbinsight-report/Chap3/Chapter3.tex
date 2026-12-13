@@ -37,10 +37,11 @@ The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. 
 The detailed steps of data preparation, evidence collection, correlation, and evaluation are described in the following subsections.
 
 \subsection{Data Analysis}
-The first step of the workflow is to prepare the applications and the data on which the framework is evaluated. This involves creating the two test applications, the injection of the ground-truth problems, and the specification of the unit in which all the results will be reported. Precision and recall can only be computed when the ground truth is fully known, and thus purpose-built applications are used.
+\label{sec:dataanalysis}
+The first step of the workflow is to prepare the applications and the data on which the framework is evaluated. This involves creating the two test applications, the injection of the ground-truth problems, and the specification of the unit in which all the results will be reported. Precision and recall can only be computed when the ground truth is fully known, and thus purpose-built applications are used. The complete source code of the framework is publicly available \cite{dbinsight_repo}.
 
 \subsubsection{Test Applications:}
-This study is conducted on two test applications. They are both implemented with Next.js (API route handlers) and Prisma / PostgreSQL 16, and can be started with their database via Docker Compose.
+This study is conducted on two test applications. They are both implemented with Next.js (API route handlers) and Prisma / PostgreSQL 16, and can be started with their database via Docker Compose. The source code of both applications is available in the same repository \cite{dbinsight_apps}.
 
 The first application is an e-commerce system, and the second one is a blogging system. On first start, each application applies its migrations and seeds deterministic data. The e-commerce application consists of 24 categories, 3,000 customers, 5,000 products, 20,000 orders, 49,850 order items and 15,000 reviews. The blog application is composed of 150 authors, 40 tags, 2,000 posts and 15,000 comments.
 
@@ -213,7 +214,7 @@ Figure \ref{fig:architecture} shows the overall system architecture of the frame
 \end{figure}
 
 The top branch can be run in a development environment or in a continuous-integration pipeline, as all the components above the dashed line only need read access to the repository, while the components below the dashed line need database credentials. The operation of each part is as follows:
-\begin{enumerate}
+\begin{itemize}
     \item \textbf{ORM source code:} The TypeScript source code is turned into a syntax tree and for every Prisma call, the analyzer keeps track of the loops, filtered fields, pagination and awaiting. The candidate problems are then produced by rules like N+1 in a loop, missing pagination and unbounded mutation.
     \item \textbf{SQL:} SQL statements are analysed with SQLGlot to identify the tables, columns, filters and joins used in each statement, so that the query shapes can be compared with the ORM calls that generated them.
     \item \textbf{Declared schema:} Models, fields, relations and indexes are extracted from the \rid{schema.prisma} file, and a filtered field without a declared index is marked as a candidate missing index, without any database connection.
@@ -224,7 +225,7 @@ The top branch can be run in a development environment or in a continuous-integr
     \item \textbf{Scored findings:} All accepted hypotheses are consolidated as findings with a type, severity, confidence, evidence list and a stable fingerprint that can be matched between scans.
     \item \textbf{Dashboard with evidence chain:} Results are presented in a web dashboard (Next.js and FastAPI), where each finding is accompanied by a chain of evidence indicating the layer each evidence item came from.
     \item \textbf{AI explanation layer:} Only a read-only copy of a finding is provided to an LLM, which returns only four text fields (issue, root cause, impact and recommendation), so it cannot change the finding or influence the evaluation.
-\end{enumerate}
+\end{itemize}
 
 \subsection{Evaluation Matrix}
 The final stage of the workflow is the evaluation matrix where the results obtained using each configuration are analysed using different detection and computational performance metrics. Configurations are based on different combinations of evidence layers and a common evaluation framework is utilized to compare the configurations with a common ground truth.

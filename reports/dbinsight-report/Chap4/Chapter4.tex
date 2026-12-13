@@ -149,7 +149,7 @@ The false alarms of the detectors are determined by a walk-forward backtest on h
 
 The majority vote raises 5 alarms in 515 evaluations (1.0\%). Three of the alarms are in 294 evaluations of the e-commerce application, and two are in 221 evaluations of the blog application. The vote dampens some of the alarms of the noisiest of the three, the IQR detector.
 
-These results show that with no fixed threshold, all of the injected data-quality changes are detected at a low false-alarm rate on the clean history, with ranges that are learned from the history of each column. The changes injected, however, are large, and the sensitivity of the detectors to small changes was not measured. No statistical detector is applied to query behaviour in this study, so half of RQ4 is not measured here.
+These results show that with no fixed threshold, all of the injected data-quality changes are detected at a low false-alarm rate on the clean history, with ranges that are learned from the history of each column. The changes injected, however, are large, and the sensitivity of the detectors to small changes was not measured. No statistical detector is applied to query behaviour in this study, so anomaly detection on query behaviour is not measured here.
 
 \section{Analysis Cost}
 The detection latency, CPU time and wall time of the configurations are shown in Table \ref{tab:cost}. The values are averages of the repetitions.
