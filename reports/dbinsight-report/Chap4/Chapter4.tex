@@ -2,7 +2,7 @@
 \label{chap:4}
 
 \section{Overview}
-In this chapter, the experimental results and comparison of the evidence configurations evaluated on the detection of ORM application performance and data-quality issues are reported. The results include six ablation configurations (A, B1, B2, C1, C2 and C3) that are combined with the sensitivity arm A-log. Precision, recall, F1 score, false-positive rate and the recall of each problem type are used to present the performance of the configurations, and a paired comparison of the contribution of each evidence layer is made. Afterwards, the anomaly detectors are evaluated, as well as the analysis cost, the collector overhead and the real-world validation.
+In this chapter, the experimental results and comparison of the evidence configurations evaluated on the detection of ORM application performance and data-quality issues are reported. The results include six ablation configurations (A, B1, B2, C1, C2 and C3) that are combined with the sensitivity arm A-log. Precision, recall, F1 score, false-positive rate and the recall of each problem type are used to present the performance of the configurations, and a paired comparison of the contribution of each evidence layer is made. Afterwards, the anomaly detectors are evaluated, as well as the analysis cost and the collector overhead, followed by the implemented system and the real-world validation.
 
 \section{Dataset and Experimental Setup}
 The ground truth consists of 46 problems planted in the two test applications, 30 of which are performance problems, 12 are data-quality problems and four are schema-divergence problems. The performance issues are in the application source; the data-quality issues are only within the stored rows; and the schema-divergence issues are only in the difference between the schema file and the database.
@@ -210,6 +210,100 @@ Given the above, across the sessions the collector adds 0.38 to 0.57 of a millis
 
 The requests contained in this measurement are small and are sent by a fixed load script to a local database. Slower queries would thus have a different overhead ratio.
 
+\section{System Implementation}
+\label{sec:implementation}
+The framework is realized as a working web application. This section presents the main screens of the developed system, captured from a scan of the e-commerce test application, starting from the first screen the user interacts with.
+
+\subsection{Project Scan and Project Overview}
+A user must register with an email address and a password to get an account on the dashboard, and the account is verified with a one-time code sent to that email address. A project scanned by a user can only be accessed by that user, while the two test applications can be accessed by any signed-in user. The Scan button on a test application's page scans it using all six evidence layers. All other Prisma projects are scanned from a public Git address in the dialog shown in Figure \ref{fig:snapscanproject}, and only with the repository-based layers, as nothing from the project is executed or installed. The scan runs in the background, and at the completion of each layer, the layer is displayed on the dashboard with the duration it took to complete.
+
+The overview of an application has a summary of one scan. It shows the number of findings for each severity, the change from the previous scan and the trend of the findings across the scans, as shown in Figure \ref{fig:snapoverview}. The scan displayed has 25 findings, with 8 being of high severity and 17 of medium severity.
+
+\begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.36\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/scan_project.jpg}
+    \caption{Dialog for scanning a project.}
+    \label{fig:snapscanproject}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.60\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/overview.jpg}
+    \caption{Overview of a scan of the e-commerce application.}
+    \label{fig:snapoverview}
+\end{minipage}
+\end{figure}
+
+\subsection{Findings and Evidence Chain}
+The findings screen displays all findings from a scan, their severity, their confidence level, their rule and the layers that had evidence, and the list can be filtered by each one of these as well as by status, as illustrated in Figure \ref{fig:snapfindings}. The status of each finding is either open, in progress, resolved or won't fix, and it can be accompanied by a note. The status and the note are saved with the fingerprint of the finding, thus they are kept with the next scan of the application.
+
+As seen in Figure \ref{fig:snapevidence}, an N+1 finding was made with four out of six layers providing evidence. The static source layer found the query within a loop and resolved the loop to the result of a previous query. In the runtime layer, one query shape was executed 24 times during one request. The SQL layer provided the normalized query shape, and the actual schema revealed that an index already serves the repeated query, so the cost of the problem is the number of queries run, not the cost of the individual queries. The layers which did not contribute any evidence are marked grey, and the screen also displays the weights with which the evidence was combined by the correlation engine.
+
+\begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.58\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/findings.jpg}
+    \caption{Findings list with filters and the status panel.}
+    \label{fig:snapfindings}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.38\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/evidence_chain.jpg}
+    \caption{Evidence chain of an N+1 finding.}
+    \label{fig:snapevidence}
+\end{minipage}
+\end{figure}
+
+\subsection{Query, Data-Quality and Schema Screens}
+The query analytics screen shows the result of what the runtime collector collected during the load run of a scan. As evident in Figure \ref{fig:snapqueries}, 248 statements of 32 different shapes were captured during this scan across 15 endpoints, with the highest number of executions of a single query shape in a single request being 24 executions.
+
+The data-quality screen plots the current value of each metric against the range the detectors have learnt from the data captured in the same column previously. The results are shown in Figure \ref{fig:snapdataquality}: 21 columns in three tables were profiled, and six of them had a metric which was out of the range learnt by the detectors, along with how many of the three detectors judged each value to be out of its range.
+
+\begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/queries.jpg}
+    \caption{Query analytics recorded by the runtime collector.}
+    \label{fig:snapqueries}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/data_quality.jpg}
+    \caption{Data-quality metrics against their learned ranges.}
+    \label{fig:snapdataquality}
+\end{minipage}
+\end{figure}
+
+The schema screen displays the actual schema and the declared schema side by side, but not merged. As seen in Figure \ref{fig:snapschema}, the scan results contain one index that exists in the database but is not declared in the schema file, one index that is declared in the schema file but not present in the database, and three foreign keys that are declared in the schema file but not applied.
+
+\subsection{AI Scan and AI Explanation}
+The LLM-based detection method is also offered as an AI scan in the dashboard. It can be used only by administrators and is never initiated automatically, because any call site being judged may incur a call to a model provider. Its panel specifies the price and that the output cannot be guaranteed to be the same on the next run, and allows the administrator to choose the model provider. To get the 25 findings shown in the scan, the discovery step found 12 candidate call sites, and the AI scan found 6 findings which were added to the 19 findings of the deterministic layers. The result of each judged call site is stored in a cache, thus there is no repeated call to the model when the AI scan is repeated on unchanged code. The AI-identified findings are not considered part of the static rule findings and are marked separately.
+
+The AI explanation layer provides an explanation for a finding that is already scored. The explanation generated for the N+1 finding of Figure \ref{fig:snapevidence} is shown in Figure \ref{fig:snapaiexplain} and contains the issue, root cause, impact and a recommendation.
+
+\begin{figure}[ht!]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/schema.jpg}
+    \caption{Declared and actual schema side by side.}
+    \label{fig:snapschema}
+\end{minipage}
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Snaps/ai_explanation.jpg}
+    \caption{AI explanation of an N+1 finding.}
+    \label{fig:snapaiexplain}
+\end{minipage}
+\end{figure}
+
 \section{Real-World Validation}
 The static analyzer is also used to analyze open-source Prisma projects which were not developed as part of this research. The repositories were selected by a protocol written prior to the search and applied by code, independently of what the analyzer finds in them.
 
@@ -305,7 +399,7 @@ Hence, the overall recall of the database-based layers is higher than that of th
 
 These results show that a greater number of evidence layers does not necessarily result in higher detection performance. The data-quality layer contributed the largest single increase in recall, while the runtime layer contributed to an increase in the cost but not in the accuracy. The results represent layers of the same framework, and no existing tool was run for comparison.
 
-The LLM-based detection approach is in place and linked with the dashboard, but its stability and accuracy experiments have not been conducted. The AI-detected findings presented in Chapter 3 represent a single scan and are not scored against the ground truth. Thus, the result of this approach is not reported in this chapter.
+The LLM-based detection approach is in place and linked with the dashboard, but its stability and accuracy experiments have not been conducted. The AI-detected findings presented in Section \ref{sec:implementation} represent a single scan and are not scored against the ground truth. Thus, the result of this approach is not reported in this chapter.
 
 \section{Chapter Summary}
 In this chapter the results of six ablation configurations and a sensitivity arm have been presented. In the case of F1 score, the result was best for the full hybrid C3, with the highest F1 score of 81.5\%, while static SQL analysis did not detect any of the problems and B2 detected 17 of them with a precision of 100\% without any database connection. Both the actual schema and the data-quality layer contributed the divergence and data-quality issues, while the runtime layer detected no additional problems at all, and two problem types were not detected by any configuration.
