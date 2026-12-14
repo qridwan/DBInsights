@@ -2,7 +2,7 @@
 \label{chap:4}
 
 \section{Overview}
-In this chapter, the experimental results and comparison of the evidence configurations evaluated on the detection of ORM application performance and data-quality issues are reported. The results include six ablation configurations (A, B1, B2, C1, C2 and C3) that are combined with the sensitivity arm A-log. Precision, recall, F1 score, false-positive rate and the recall of each problem type are used to present the performance of the configurations, and a paired comparison of the contribution of each evidence layer is made. Afterwards, the anomaly detectors are evaluated, as well as the analysis cost and the collector overhead, followed by the implemented system, the real-world validation and the LLM-based detection.
+This chapter presents the experimental results and comparison results of the experimented evidence configurations for the data quality and database performance detection of ORM-based application. The results are presented for six ablation configurations (A, B1, B2, C1, C2 and C3), along with the sensitivity arm A-log, and the LLM-based detection. The chapter provides an introduction to the dataset and experimental setup as well as the evaluation metrics used for the detection performance evaluation. Then the precision, recall, F1 score, false-positive rate, recall for each problem type and computational cost of configurations are presented and analysed. Each Evidence Layer is also evaluated in terms of contribution to the criteria based on a paired comparison of the configurations. After, the detection based on LLM is tested and comparative methods are performed to the deterministic configurations; then the framework comes to be used for open source projects, after that the generated system implementation. Finally, the all considered approaches are contrasted. The chapter is concluded with a description of important experimental results.
 
 \section{Dataset and Experimental Setup}
 The ground truth consists of 46 problems planted in the two test applications, 30 of which are performance problems, 12 are data-quality problems and four are schema-divergence problems. The performance issues are in the application source; the data-quality issues are only within the stored rows; and the schema-divergence issues are only in the difference between the schema file and the database.
@@ -11,17 +11,17 @@ Each of the seven configurations is run 10 times on each application. A configur
 
 The manifests used in this study are the ones recorded prior to the experiment. No changes were made to the manifests after viewing the results. The results of both applications are pooled, and the same evaluation protocol is used for all the configurations.
 
-Two kinds of evidence are reported in this chapter. The former is called the controlled experiment, which measures the contribution of each evidence layer when the answer is known; the latter is called the real-world validation, which is the application of the static analyzer to open-source projects whose answers are not known. The two types of evidence are never mixed together and used as one claim.
+The results on the benchmark are presented separately, as it is already known what the answer is for the benchmark, while the results on the open-source projects will be reported. Both forms of evidence are shown separately and used as two claims.
 
 \section{Evaluation Metrics}
-A comparison is made between the configurations with the measures defined in Chapter 3. Since the accuracy does not vary between the repetitions, 95\% bootstrap intervals over the 46 problems are given for precision, recall and F1 score. The paired comparisons are also analyzed, as overall accuracy does not show which problems a layer adds.
+The configurations are compared to the measures set set in Section \ref{sec:measures}. Since the accuracy does not vary between the repetitions, 95\% bootstrap intervals over the 46 problems are given for precision, recall and F1 score.
 
 \subsection{Results of the Evidence Configurations}
 The results for the seven configurations averaged over both applications are shown in Table \ref{tab:accuracy}.
 
 \begin{table}[ht]
     \centering
-    \caption{Performance of the evidence configurations}
+    \caption{Accuracy of the seven evidence configurations}
     \vspace{6pt}
     \small
     \begin{tabular}{lcccccc}
@@ -53,7 +53,7 @@ The recall of each configuration for every type of problem is shown in Table \re
 
 \begin{table}[ht]
     \centering
-    \caption{Recall (\%) of the configurations by problem type}
+    \caption{Recall (\%) of each configuration by problem type}
     \vspace{6pt}
     \small
     \begin{tabular}{p{4.4cm}cccccccc}
@@ -94,69 +94,12 @@ Each problem added to the paired comparisons is always found in the smaller conf
 
 A vs. C3 is the largest with 33 problems found only in C3. C1 and C2 are the same (no differences either way). The comparisons of B1 and B2 and of B2 and C1 reveal five and four problems, respectively, which is too small to achieve significance for the exact test.
 
-\section{Results of ORM-Aware Source Analysis}
-None of the 46 problems are detected in configuration A, which uses the SQL text in the repository. The static ORM layer (configuration B1) detects 12 problems, with a precision of 100\% and a recall of 26.1\%. The 95\% interval of the recall is 13.0\% to 39.1\%.
-
-When paired on the same problems, B1 detects 12 problems which A does not detect, and A detects none of the problems which B1 does not detect. The p-value obtained with the exact McNemar test is $4.9 \times 10^{-4}$. All 12 problems are N+1 queries and unpaginated queries, which are visible in the source via the interface of the ORM, but not as SQL text.
-
-This comparison is, however, close to a definition. The SQL in Prisma is generated at runtime, and there is hardly any SQL to analyse in the repository. To avoid an unfair baseline, the sensitivity arm A-log passes the SQL analyzer the statements that the application has actually issued. A-log detects six problems with a precision of 20.7\%.
-
-The hybrid configuration C3 still detects 27 problems that A-log does not detect, and misses none that A-log detects. The recall difference of the two is:
-\[
-71.7\% - 13.0\% = 58.7\%
-\]
-
-This finding indicates that there are issues ORM-aware source analysis can find that SQL analysis cannot, but this is partly because of the way the baseline is defined, since it cannot observe the ORM.
-
-\section{Results of the Schema Layers}
-The two schemas (declared and actual) are used as two distinct sources of evidence. Four divergences are injected, as described in Chapter 3, two in each direction.
-
-\subsection{Declared Schema}
-When the declared schema is added to the static ORM layer (B1 to B2), the number of problems found increases from 12 to 17. B2 identifies 5 issues that B1 does not, and B2 identifies all the issues that B1 does. All five of them are missing-index problems, which require the declared schema to judge.
-
-The difference in recall is 10.9 percentage points, and the 95\% interval is 2.2 to 21.7. The exact McNemar test yields a p-value of 0.062 (a Holm-corrected p-value of 0.188, which is not significant). With only five discordant problems the test has little power, although the direction is consistent.
-
-There is no need to configure a database connection for configuration B2. It thus identifies 17 of the 46 problems with a precision of 100\%, using only the source repository.
-
-\subsection{Actual Schema}
-When the actual schema is added (from B2 to C1), the number of detected problems increases from 17 to 21. C1 identifies 4 issues B2 does not identify and does not miss any. These are exactly the four schema-divergence problems.
-
-The point estimate of the recall difference is 8.7 percentage points, with a 95\% interval of 2.2 to 17.4. The exact McNemar test results in a p-value of 0.125 and a Holm-corrected p-value of 0.250, which is not significant. The exact test cannot yield a p-value of less than 0.0625 when there are four discordant problems, and therefore cannot declare significance whatever the effect.
-
-\subsection{Index Findings Without a Database}
-There are 5 missing indexes, 2 indexes that are not declared, and 2 declared indexes that are not applied. All of these nine problems are obtainable with the database, and five are obtainable without it, which is a share of 55.6\% (with a 95\% Wilson interval of 26.7\% to 81.1\%). The declared schema by itself carries the missing-index findings, and a database connection adds just the divergence findings.
-
-This share is a property of the benchmark. Its denominator is dictated by the number of problems of each type that were injected, and thus it is not an estimate of how often real projects diverge. In the controlled applications, none of the findings that were based on the declared schema alone were false positives due to divergence.
-
-\section{Results of the Runtime Layer}
-The runtime layer is evaluated through the C1 to C2 step, where runtime query capture is added to all the layers before it.
-
-The runtime layer has no problem gains or losses. Precision and recall are the same for C1 and C2 (100\% and 45.7\%, respectively), and the exact McNemar test yields a p-value of 1.000. The mean confidence of the matching finding for the 21 problems that both configurations detect is 2.86 on a 1--3 scale for both configurations.
-
-The runtime layer adds to the cost of the analysis. The CPU time for a run increases from 4.44 to 4.71 seconds, whereas the wall time increases from 2.50 to 9.80 seconds, due to the fact that, when using the runtime capture, real traffic needs to be driven through the application. The Wilcoxon signed-rank test shows that there is a significant difference between the two CPU times (p-value = $5.7 \times 10^{-6}$, Cliff's delta = 0.70).
-
-This is unexpected, because runtime evidence is expected to strengthen the static analysis results. There is one rule in the runtime layer, which detects the N+1 problem. It fires on problems already found by static analysis and therefore does not detect any new problems. The two problem types which only the runtime behaviour could reveal do not have a runtime rule.
-
-The runtime evidence is still reflected in the evidence chain of each finding it supports, a qualitative advantage that the recall and confidence measures do not take into account.
-
-\section{Results of the Data-Quality Layer}
-The data-quality layer is where the profiler, the three anomaly detectors and the referential-integrity check are combined. It is assessed via the step from C2 to C3.
-
-With the data-quality layer, the recall increases from 45.7\% to 71.7\%. All injected NULL spikes, duplicate spikes, distribution shifts and orphaned foreign keys are detected, with a 100\% recall across 3 problems of each type. The layer also adds the two duplicate-spike false positives mentioned above.
-
-\subsection{False Alarms on Clean History}
-The false alarms of the detectors are determined by a walk-forward backtest on history that is known to be clean. Each window is only compared with the previous windows; therefore, any alarm in this history is a false alarm. Over 515 evaluations, the z-score, IQR and moving-average detectors raise 5, 13 and 4 increase alarms, respectively.
-
-The majority vote raises 5 alarms in 515 evaluations (1.0\%). Three of the alarms are in 294 evaluations of the e-commerce application, and two are in 221 evaluations of the blog application. The vote dampens some of the alarms of the noisiest of the three, the IQR detector.
-
-These results show that with no fixed threshold, all of the injected data-quality changes are detected at a low false-alarm rate on the clean history, with ranges that are learned from the history of each column. The changes injected, however, are large, and the sensitivity of the detectors to small changes was not measured. No statistical detector is applied to query behaviour in this study, so anomaly detection on query behaviour is not measured here.
-
-\section{Analysis Cost}
+\subsection{Computational Cost}
 The detection latency, CPU time and wall time of the configurations are shown in Table \ref{tab:cost}. The values are averages of the repetitions.
 
 \begin{table}[ht]
     \centering
-    \caption{Detection latency and analysis overhead of the configurations}
+    \caption{Time needed by each configuration}
     \vspace{6pt}
     \small
     \begin{tabular}{lccc}
@@ -180,18 +123,18 @@ The wall time rises mainly at the step from C1 to C2, from 2.50 to 9.80 seconds,
 \begin{figure}[ht]
     \centering
     \includegraphics[width=5.2in]{Chap4/latency_and_overhead.png}
-    \caption{Detection latency and analysis overhead of the configurations.}
+    \caption{Detection latency and CPU time of each configuration.}
     \label{fig:cost}
 \end{figure}
 
 The detection latency and the CPU time of the configurations are shown in Figure \ref{fig:cost}. B2 is the most cost effective with the best detection performance among the configurations requiring no database and C3 is the highest detection performance configuration overall.
 
-\subsection{Collector Overhead}
+\subsubsection{Collector Overhead:}
 Table \ref{tab:overhead} shows the overhead of the runtime collector on the applications. We report the overhead for each stored session with at least 10 repetitions, as the overhead measured differs from one session to the next.
 
 \begin{table}[ht]
     \centering
-    \caption{Overhead of the runtime collector on request latency}
+    \caption{Extra request time caused by the runtime collector}
     \vspace{6pt}
     \small
     \begin{tabular}{lcccc}
@@ -209,6 +152,180 @@ Table \ref{tab:overhead} shows the overhead of the runtime collector on the appl
 Given the above, across the sessions the collector adds 0.38 to 0.57 of a millisecond to the median request of the e-commerce application and 0.18 to 0.26 of a millisecond to the median request of the blog application. The collector thus contributes an additional fraction of a millisecond to a median request which takes approximately four milliseconds.
 
 The requests contained in this measurement are small and are sent by a fixed load script to a local database. Slower queries would thus have a different overhead ratio.
+
+\section{Results of the Evidence Layers}
+The value added at each transition between two configurations is the contribution of one evidence layer (Section \ref{sec:measures}). The layers are discussed below in the order in which they are switched on.
+
+\subsection{Static ORM Analysis}
+None of the 46 problems are detected in configuration A, which uses the SQL text in the repository. The static ORM layer (configuration B1) is able to detect 12 issues with 100\% precision and 26.1\% recall. The 95\% interval of the recall is 13.0\% to 39.1\%.
+
+When the two are compared on the same problems, B1 detects 12 problems that A does not detect, while A detects none of the problems that B1 does not detect. The exact McNemar test yields a p-value of $4.9 \times 10^{-4}$. All 12 problems are N+1 queries and unpaginated queries, which are visible in the source via the interface of the ORM, but not as SQL text.
+
+This comparison can, however, be described as almost a definition. The SQL of Prisma is generated at runtime, so there is very little SQL code to analyse in the repository. To prevent an unfair baseline, the sensitivity arm A-log gives the SQL analyzer the statements that the application actually sends. A-log detects six problems with a precision of 20.7\%.
+
+The hybrid configuration C3 detects 27 issues which A-log does not detect, and misses none of the issues detected by A-log. The recall difference of the two is:
+\[
+71.7\% - 13.0\% = 58.7\%
+\]
+
+This finding indicates that there are issues ORM-aware source analysis can find that SQL analysis cannot, but this is partly because of the way the baseline is defined, since it cannot observe the ORM.
+
+\subsection{Declared Schema}
+Adding the declared schema to the static ORM layer (B1 to B2) brings the number of problems found from 12 to 17. B2 identifies 5 problems that B1 did not, along with all the problems that B1 did. They are all missing-index problems, which must be judged by the declared schema.
+
+The difference between the recalls is 10.9 percentage points, and the 95\% interval is 2.2 to 21.7. The exact McNemar test gives a p-value of 0.062 (Holm-corrected p-value of 0.188), which is not significant. There are only five discordant problems, so the test has little power, but the direction is consistent.
+
+For configuration B2 there is no need to set up the connection with the database. It thus identifies 17 of the 46 problems with a precision of 100\%, using only the source repository.
+
+\subsection{Actual Schema}
+When the actual schema is added (from B2 to C1), the number of problems detected grows from 17 to 21. C1 identifies 4 issues B2 does not identify and does not miss any. These are precisely the four schema-divergence issues.
+
+The point estimate for the difference in recalls is 8.7 percentage points, with a 95\% interval from 2.2 to 17.4. The p-value obtained by the exact McNemar test is 0.125 and the Holm-corrected value is 0.250, which is not significant. With 4 discordant problems, the exact test cannot give a p-value lower than 0.0625, hence it cannot show significance regardless of the effect.
+
+\subsection{Index Findings Without a Database}
+There are 5 missing indexes, 2 indexes which are not declared and 2 indexes which are declared but not applied. All nine problems can be obtained by the use of the database, and five can be obtained without the database, which is 55.6\% of them (26.7\% to 81.1\% with a 95\% Wilson interval). The declared schema by itself carries the missing-index findings; a connection to a database only contributes the divergence findings.
+
+This split is a characteristic of the benchmark. Its denominator depends on the number of problems of the different types that are injected, and therefore it is not a measure of how often real projects diverge. In the controlled applications, none of the findings that were based on the declared schema alone were false positives due to divergence.
+
+\subsection{Runtime Layer}
+The runtime layer is assessed in the C1 to C2 step, with the addition of runtime query capture to all the layers prior to it.
+
+There is no loss or gain of problems caused by the runtime layer. For C1 and C2, the precision and recall are equal (100\% and 45.7\%, respectively) with a p-value of 1.000 by the exact McNemar test. The two configurations show the same mean confidence in the matching finding (2.86 on the 1--3 scale), in the 21 problems that both detect.
+
+The runtime layer adds to the expense of the analysis. The CPU time for a run goes from 4.44 to 4.71 seconds, whereas the wall time goes from 2.50 to 9.80 seconds, because real traffic has to be driven through the application when using the runtime capture. The Wilcoxon signed-rank test indicates that the difference between the CPU times is significant, with a p-value of $5.7 \times 10^{-6}$ and Cliff's delta of 0.70.
+
+This is counterintuitive, as runtime evidence is supposed to strengthen the static analysis results. For the runtime layer, there is one rule, which identifies the N+1 issue. It fires on problems already identified by static analysis and hence does not identify any new problems. The two problem types that are only apparent from the runtime behaviour do not have a runtime rule.
+
+The evidence chain of each finding that it supports still carries the runtime evidence, which is not considered by the recall and confidence measures.
+
+\subsection{Data-Quality Layer}
+The profiler, the three anomaly detectors and the referential-integrity check are put together in the data-quality layer. It is assessed via the step from C2 to C3.
+
+The recall is raised from 45.7\% to 71.7\% by adding the data-quality layer. The recall is 100\% for the injected NULL spikes, duplicate spikes, distribution shifts and orphaned foreign keys, over 3 problems of each type. The layer also introduces the two duplicate-spike false positives mentioned above.
+
+The walk-forward backtest on the clean history (Section \ref{sec:measures}) tallies the number of false alarms of the detectors. The z-score, IQR and moving-average detectors raise 5, 13 and 4 increase alarms, respectively, over 515 evaluations.
+
+The majority vote raises 5 alarms out of 515 evaluations (1.0\%). 3 of the alarms are found in 294 evaluations of the e-commerce application and 2 alarms are found in 221 evaluations of the blog application. The vote dampens some of the alarms of the noisiest of the three, the IQR detector.
+
+In these results, no fixed threshold is used, and all injected data-quality changes are detected with a low false-alarm rate over the clean history, where ranges are learned from the history of each column. The changes injected, however, are large, and the sensitivity of the detectors to small changes was not measured. In the current study, no statistical detector is used for query behaviour, thus anomaly detection on query behaviour is not measured.
+
+\section{Results of the LLM-Based Detection}
+\label{sec:llmresults}
+With the LLM-based detection approach, the same 46 problems are used with all four models, and the same scorer as with the deterministic models. A total of 25 call sites were identified from the discovery step - 12 for the e-commerce application and 13 for the blog application - and all of them were answered by both of the models. The results are shown in Table \ref{tab:llm} and compared to B2 and C3.
+
+\begin{table}[ht]
+    \centering
+    \caption{Accuracy of the LLM-based detection on the 46 injected problems}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lccccccc}
+      \hline
+      \textbf{Model} & \textbf{Access} & \textbf{TP} & \textbf{FP} & \textbf{P (\%)} & \textbf{R (\%)} & \textbf{F1 (\%)} & \textbf{Time (s)} \\ \hline
+      deepseek-chat & Paid & 10 & 1 & 90.9 & 21.7 & 35.1 & 38.7 \\
+      gpt-oss-120b (Groq) & Free & 10 & 5 & 66.7 & 21.7 & 32.8 & 177.2 \\
+      qwen3.8-27b (Groq) & Free & 10 & 0 & 100.0 & 21.7 & 35.7 & 120.0 \\
+      qwen2.5-coder:7b (local) & Free & 4 & 1 & 80.0 & 8.7 & 15.7 & 86.7 \\ \hline
+      B2 (deterministic) & -- & 17 & 0 & 100.0 & 37.0 & 54.0 & -- \\
+      C3 (deterministic) & -- & 33 & 2 & 94.3 & 71.7 & 81.5 & -- \\ \hline
+    \end{tabular}
+    \label{tab:llm}
+\end{table}
+
+The three larger models detected the same 10 problems: all 6 unpaginated queries and 4 of the 6 N+1 problems. As the recall is identical for these models, it is limited by the call sites selected by the discovery step rather than by the model. They differ in precision: qwen3.8-27b raised no false alarm, deepseek-chat raised one missing-index false alarm, and gpt-oss-120b raised five, two of which were proposed categories for indexes in the migration file. The small local model detected only 4 N+1 problems. No model detected a missing index, an excessive relation load or a repeated query, and the data-quality and divergence problems cannot be seen in source code at all. The times for the free cloud models include waiting for their rate limits. A full run with the paid model cost about US\$0.007.
+
+A total of 30 sites were measured for the presence of fixture calls, each run being evaluated five times. The same fingerprints were obtained at every call site (100\%) for each of the five runs for all three models (deepseek-chat, gpt-oss-120b, and qwen2.5-coder:7b).
+
+\begin{table}[ht]
+    \centering
+    \caption{Fixture cases detected by the LLM-based detection}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lcccc}
+      \hline
+      & \multicolumn{2}{c}{\textbf{Prisma}} & \multicolumn{2}{c}{\textbf{Other libraries}} \\
+      \textbf{Model} & \textbf{Detected} & \textbf{False alarms} & \textbf{Detected} & \textbf{False alarms} \\ \hline
+      deepseek-chat & 2/5 & 0/5 & 21/21 & 0/17 \\
+      gpt-oss-120b (Groq) & 2/5 & 1/5 & 21/21 & 0/17 \\
+      qwen2.5-coder:7b (local) & 1/5 & 0/5 & 21/21 & 0/17 \\ \hline
+    \end{tabular}
+    \label{tab:llmfixtures}
+\end{table}
+
+The fixtures in Table \ref{tab:llmfixtures} show that all the models can successfully match the 21 cases of LLM failures that are intended to be matched to LLM in “Drizzle”, “TypeORM”, “Supabase”, “the” \rid{pg} driver, and raw “SQL” with no near-miss case not being matched. The models were only able to identify one or two of the five cases on the Prisma fixtures, to which the deterministic rules apply, and gpt-oss-120b also reported one Prisma near-miss case.
+
+Results of Open-Source Projects
+\label{sec:realresults}
+In this section, the application of the framework to open-source projects (cited in Section \ref{sec:realmethod}) is reported.
+
+There were 2,496 repositories on GitHub that included the TypeScript topic in their repositories, of which 81 repositories had the Prisma topic. One hundred and four repositories were considered in a seeded random order and 40 met all the criteria and are used in the case study. The results of our analysis of all 30 repositories presented 1,221 findings, without any failures, as seen in Table \ref{tab:realworld}. There were eight repositories with no finding.
+
+\begin{table}[ht]
+    \centering
+    \caption{Findings in the 30 open-source repositories by rule}
+    \vspace{6pt}
+    \small
+    \begin{tabular}{lc}
+      \hline
+      \textbf{Rule} & \textbf{Findings} \\ \hline
+      Missing pagination                 & 720 \\ \hline
+      N+1 query in a loop                & 249 \\ \hline
+      Missing index on a filtered field  & 154 \\ \hline
+      Sequential independent awaits      & 49  \\ \hline
+      Unbounded mutation                 & 49  \\ \hline
+      Total                              & 1,221 \\ \hline
+    \end{tabular}
+    \label{tab:realworld}
+\end{table}
+
+The 30 repositories of the study set are listed in Table \ref{tab:studyset} along with the commit they were analyzed at, the number of models they contained in their schemas, the number of Prisma operations the analyzer was able to find and the number of findings. The selection protocol and the decision for each of the repositories examined as well as all 1,221 findings, can be found in the project repository, \cite{dbinsight_realworld}.
+
+{\small
+\begin{longtable}{p{0.6cm}p{6.2cm}p{1.4cm}p{1.1cm}p{1.6cm}p{1.3cm}}
+\caption{The 30 open-source repositories of the study set}
+\label{tab:studyset} \\
+      \hline
+      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
+\endfirsthead
+      \hline
+      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
+\endhead
+      1 & \url{github.com/AstorisTheBrave/Rostra} & \rid{6a7e5ec} & 65 & 251 & 34 \\ \hline
+      2 & \url{github.com/ChrisDANG-data/Household-Finance-AI} & \rid{0ddf797} & 11 & 6 & 4 \\ \hline
+      3 & \url{github.com/DenGian/concord} & \rid{b9ba781} & 7 & 46 & 2 \\ \hline
+      4 & \url{github.com/FurlPay/furlpay-bot} & \rid{5c2034a} & 55 & 907 & 154 \\ \hline
+      5 & \url{github.com/Hereetria/shearcraft-booking} & \rid{993dfa4} & 8 & 0 & 0 \\ \hline
+      6 & \url{github.com/JENILP07/srsm_service-request-management-system} & \rid{1f3ed2a} & 13 & 26 & 10 \\ \hline
+      7 & \url{github.com/JonathanSolvesProblems/bloom} & \rid{c27fecd} & 6 & 88 & 8 \\ \hline
+      8 & \url{github.com/KatkamKoushik/guardai} & \rid{75108e6} & 8 & 23 & 6 \\ \hline
+      9 & \url{github.com/MuratOfficial/pathlogs} & \rid{6f6e4ab} & 31 & 397 & 92 \\ \hline
+      10 & \url{github.com/Praashh/Helix} & \rid{8ac6c22} & 4 & 31 & 6 \\ \hline
+      11 & \url{github.com/Shramkoweb/Portfolio} & \rid{d59380c} & 2 & 7 & 3 \\ \hline
+      12 & \url{github.com/Yuceldayan/academix-2.0} & \rid{1707604} & 8 & 41 & 0 \\ \hline
+      13 & \url{github.com/ahmedabbas52233-a11y/NexMart} & \rid{ce6b8f5} & 11 & 86 & 17 \\ \hline
+      14 & \url{github.com/albincsergo/mentat-markets} & \rid{cdec769} & 31 & 30 & 8 \\ \hline
+      15 & \url{github.com/baiwumm/vue3-admin} & \rid{9dc1161} & 10 & 0 & 0 \\ \hline
+      16 & \url{github.com/bhanu87777/StockPilot-Inventory-Management-System} & \rid{436e8ab} & 17 & 164 & 82 \\ \hline
+      17 & \url{github.com/bhavinvirani/habit-tracker-with-openclaw} & \rid{c9fff47} & 19 & 330 & 156 \\ \hline
+      18 & \url{github.com/calcom/cal.diy} & \rid{54343aa} & 100 & 488 & 134 \\ \hline
+      19 & \url{github.com/erarbazansari/strikes-community} & \rid{034efa7} & 7 & 0 & 0 \\ \hline
+      20 & \url{github.com/fletchertyler914/food-delivery} & \rid{8108d41} & 9 & 11 & 4 \\ \hline
+      21 & \url{github.com/haakonhelmenrusas/Bueboka-website} & \rid{060b8e0} & 14 & 104 & 36 \\ \hline
+      22 & \url{github.com/ibam28/erp-automation-platform} & \rid{08e2232} & 19 & 13 & 0 \\ \hline
+      23 & \url{github.com/kamenarov/krawlify-app} & \rid{99283a1} & 9 & 77 & 17 \\ \hline
+      24 & \url{github.com/mike840609/assets_tracker} & \rid{fec013a} & 20 & 109 & 18 \\ \hline
+      25 & \url{github.com/mohammed-bahumaish/prisma-editor} & \rid{fdd40d4} & 6 & 6 & 0 \\ \hline
+      26 & \url{github.com/pdovhomilja/nextcrm-app} & \rid{b46b563} & 84 & 994 & 284 \\ \hline
+      27 & \url{github.com/pphilfre/markup} & \rid{4f4000b} & 8 & 42 & 4 \\ \hline
+      28 & \url{github.com/riigait/ims} & \rid{969256b} & 25 & 439 & 142 \\ \hline
+      29 & \url{github.com/samwduncan/RowLab} & \rid{2c8ecf6} & 74 & 0 & 0 \\ \hline
+      30 & \url{github.com/sixP-NaraKa/chatty} & \rid{012eee3} & 8 & 0 & 0 \\ \hline
+       & Total & & & 4,716 & 1,221 \\ \hline
+\end{longtable}
+}
+
+The analyzer did not fail on any repository of the study set: 4716 operations of Prisma found and 1221 findings reported. Since the effectiveness of rules is evaluated in the benchmark where problems can be solved in advance, the results presented here are counts.
+
+The study set also indicates the location of the end of the analyzer's range. In five repositories the analyzer found no Prisma operation, although a text search found ten or more calls that look like Prisma operations. These are instances where the Prisma client is imported from a workspace package that will have dependencies you need to install first, when the client is wrapped in a service class or when the client is generated in a factory. Therefore, if no findings are collected in the repository, it does not necessarily mean there are no problems.
 
 \section{System Implementation}
 \label{sec:implementation}
@@ -304,226 +421,34 @@ The AI explanation layer provides an explanation for a finding that is already s
 \end{minipage}
 \end{figure}
 
-\section{Real-World Validation}
-The static analyzer is also used to analyze open-source Prisma projects which were not developed as part of this research. The repositories were selected by a protocol written prior to the search and applied by code, independently of what the analyzer finds in them.
-
-The pool of TypeScript repositories on GitHub carrying the Prisma topic contained 2,496 repositories. Evaluated in a seeded random order, 104 repositories were examined, of which 40 fulfilled all criteria, and the first 30 of these constitute the study set. All 30 repositories were analyzed without failure and resulted in 1,221 findings, as shown in Table \ref{tab:realworld}. Eight repositories produced no finding.
-
-\begin{table}[ht]
-    \centering
-    \caption{Findings of the static analyzer on 30 open-source repositories}
-    \vspace{6pt}
-    \small
-    \begin{tabular}{lc}
-      \hline
-      \textbf{Rule} & \textbf{Findings} \\ \hline
-      Missing pagination                 & 720 \\ \hline
-      N+1 query in a loop                & 249 \\ \hline
-      Missing index on a filtered field  & 154 \\ \hline
-      Sequential independent awaits      & 49  \\ \hline
-      Unbounded mutation                 & 49  \\ \hline
-      Total                              & 1,221 \\ \hline
-    \end{tabular}
-    \label{tab:realworld}
-\end{table}
-
-The 30 repositories of the study set are listed in Table \ref{tab:studyset} along with the commit they were analyzed at, the number of models they contained in their schemas, the number of Prisma operations the analyzer was able to find and the number of findings. The selection protocol, the decision for every examined repository and all 1,221 findings are available in the project repository \cite{dbinsight_realworld}.
-
-{\small
-\begin{longtable}{p{0.6cm}p{6.2cm}p{1.4cm}p{1.1cm}p{1.6cm}p{1.3cm}}
-\caption{The 30 open-source repositories of the study set}
-\label{tab:studyset} \\
-      \hline
-      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
-\endfirsthead
-      \hline
-      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
-\endhead
-      1 & \url{github.com/AstorisTheBrave/Rostra} & \rid{6a7e5ec} & 65 & 251 & 34 \\ \hline
-      2 & \url{github.com/ChrisDANG-data/Household-Finance-AI} & \rid{0ddf797} & 11 & 6 & 4 \\ \hline
-      3 & \url{github.com/DenGian/concord} & \rid{b9ba781} & 7 & 46 & 2 \\ \hline
-      4 & \url{github.com/FurlPay/furlpay-bot} & \rid{5c2034a} & 55 & 907 & 154 \\ \hline
-      5 & \url{github.com/Hereetria/shearcraft-booking} & \rid{993dfa4} & 8 & 0 & 0 \\ \hline
-      6 & \url{github.com/JENILP07/srsm_service-request-management-system} & \rid{1f3ed2a} & 13 & 26 & 10 \\ \hline
-      7 & \url{github.com/JonathanSolvesProblems/bloom} & \rid{c27fecd} & 6 & 88 & 8 \\ \hline
-      8 & \url{github.com/KatkamKoushik/guardai} & \rid{75108e6} & 8 & 23 & 6 \\ \hline
-      9 & \url{github.com/MuratOfficial/pathlogs} & \rid{6f6e4ab} & 31 & 397 & 92 \\ \hline
-      10 & \url{github.com/Praashh/Helix} & \rid{8ac6c22} & 4 & 31 & 6 \\ \hline
-      11 & \url{github.com/Shramkoweb/Portfolio} & \rid{d59380c} & 2 & 7 & 3 \\ \hline
-      12 & \url{github.com/Yuceldayan/academix-2.0} & \rid{1707604} & 8 & 41 & 0 \\ \hline
-      13 & \url{github.com/ahmedabbas52233-a11y/NexMart} & \rid{ce6b8f5} & 11 & 86 & 17 \\ \hline
-      14 & \url{github.com/albincsergo/mentat-markets} & \rid{cdec769} & 31 & 30 & 8 \\ \hline
-      15 & \url{github.com/baiwumm/vue3-admin} & \rid{9dc1161} & 10 & 0 & 0 \\ \hline
-      16 & \url{github.com/bhanu87777/StockPilot-Inventory-Management-System} & \rid{436e8ab} & 17 & 164 & 82 \\ \hline
-      17 & \url{github.com/bhavinvirani/habit-tracker-with-openclaw} & \rid{c9fff47} & 19 & 330 & 156 \\ \hline
-      18 & \url{github.com/calcom/cal.diy} & \rid{54343aa} & 100 & 488 & 134 \\ \hline
-      19 & \url{github.com/erarbazansari/strikes-community} & \rid{034efa7} & 7 & 0 & 0 \\ \hline
-      20 & \url{github.com/fletchertyler914/food-delivery} & \rid{8108d41} & 9 & 11 & 4 \\ \hline
-      21 & \url{github.com/haakonhelmenrusas/Bueboka-website} & \rid{060b8e0} & 14 & 104 & 36 \\ \hline
-      22 & \url{github.com/ibam28/erp-automation-platform} & \rid{08e2232} & 19 & 13 & 0 \\ \hline
-      23 & \url{github.com/kamenarov/krawlify-app} & \rid{99283a1} & 9 & 77 & 17 \\ \hline
-      24 & \url{github.com/mike840609/assets_tracker} & \rid{fec013a} & 20 & 109 & 18 \\ \hline
-      25 & \url{github.com/mohammed-bahumaish/prisma-editor} & \rid{fdd40d4} & 6 & 6 & 0 \\ \hline
-      26 & \url{github.com/pdovhomilja/nextcrm-app} & \rid{b46b563} & 84 & 994 & 284 \\ \hline
-      27 & \url{github.com/pphilfre/markup} & \rid{4f4000b} & 8 & 42 & 4 \\ \hline
-      28 & \url{github.com/riigait/ims} & \rid{969256b} & 25 & 439 & 142 \\ \hline
-      29 & \url{github.com/samwduncan/RowLab} & \rid{2c8ecf6} & 74 & 0 & 0 \\ \hline
-      30 & \url{github.com/sixP-NaraKa/chatty} & \rid{012eee3} & 8 & 0 & 0 \\ \hline
-       & Total & & & 4,716 & 1,221 \\ \hline
-\end{longtable}
-}
-
-The study set was prepared in a way that no one was failed during analysis of the study by the analyzer (All 30 repositories were analyzed, 4,716 Prisma operations were found and 1,221 findings were published). The rules precision is evaluated based on the benchmark where all problems are known apriori and these findings are reported as counts.
-
-The validation also indicates at what point the coverage of the analyzer is exhausted. Ten or more calls similar to Prisma operations were found in five repositories and a text search was performed after no Prisma operation could be found on the other five. These are cases where a client is imported from a workspace package, where all of its dependencies must be installed for the service to be resolved, a service class wrapping the Prisma client, or a client wrapped in a factory. These patterns determine what is analyzed with the type-based analysis and, as a consequence, a repository with no findings does not automatically have no issues.
-
-\subsection{Application to Further Projects}
-Besides the open-source study set, the implemented system was used via its dashboard to scan six additional real projects, three of which were from a local folder and three from a Git address. As there was no running database for these projects, they were analyzed using the repository-based layers only. The dashboard gives an overview of the two test applications and the six scanned projects, as shown in Figure \ref{fig:snapprojects}.
+\subsection{Scans of Further Projects}
+Besides the two test applications, six further real projects were scanned through the dashboard, three from a local folder and three from a Git address, as shown in Figure \ref{fig:snapprojects}. As there was no running database for these projects, they were analyzed using the repository-based layers only. The six scans generated a total of 1,095 findings, with 1,023 of those found by the deterministic layers and 72 found by the AI scan, which was run on three of the projects. There is no ground truth for these projects, so these numbers make no statement about the number of correct results, but they indicate that the system can be used for projects other than the two test applications.
 
 \begin{figure}[ht!]
     \centering
     \includegraphics[width=4.4in]{Snaps/projects_home.jpg}
-    \caption{Dashboard overview listing the test applications and the scanned projects.}
+    \caption{Dashboard listing the test applications and the scanned projects.}
     \label{fig:snapprojects}
 \end{figure}
 
-Table \ref{tab:projects} presents the findings of the latest scan of each project.
-
-\begin{table}[ht]
-    \centering
-    \caption{Findings of the latest scan of six further projects}
-    \vspace{6pt}
-    \small
-    \begin{tabular}{lcccc}
-      \hline
-      \textbf{Project} & \textbf{Source} & \textbf{Deterministic} & \textbf{AI-detected} & \textbf{High severity} \\ \hline
-      pet-hotel-backend        & Local folder & 556 & --  & 184 \\ \hline
-      khatavai-app             & Local folder & 393 & --  & 131 \\ \hline
-      qridwan-brotherhoodfc.bd & Git address  & 66  & --  & 31  \\ \hline
-      qridwan-dbinsights       & Git address  & 3   & 30  & 20  \\ \hline
-      veolms-veolms            & Git address  & 3   & 30  & 21  \\ \hline
-      bloodlagbe               & Local folder & 2   & 12  & 4   \\ \hline
-      Total                    &              & 1,023 & 72 & 391 \\ \hline
-    \end{tabular}
-    \label{tab:projects}
-\end{table}
-
-The six scans generated a total of 1,095 findings, with 1,023 of those found by the deterministic layers and 72 found by the AI scan. Three of the projects were scanned using AI, with 50 call sites being assessed for each project. These three projects reported 2 or 3 findings through the deterministic layers and 12 to 30 findings using the AI scan.
-
-The largest of the projects, pet-hotel-backend, reported 556 findings in its last scan, of which 184 were of high severity, which is 194 findings fewer than it had reported in the previous scan. The majority of its results are based on the static source layer, as the layers requiring a database were not run.
-
-There is no ground truth for these projects, and the results are not labelled. The numbers in Table \ref{tab:projects} do not make any statement about the number of correct results, but they do indicate that the system can be used for real projects other than the two test applications.
-
-\subsection{Two Large Open-Source Projects Scanned}
-Two popular, well-known open-source projects, Dub \cite{dub_repo} (a link attribution platform) and Cal.diy \cite{caldiy_repo} (the community edition of the Cal.com scheduling platform), were scanned to test the use of the framework on larger production code. Cal.diy is also one of the 30 repositories of the study set, where it was analyzed at an earlier commit; here it is analyzed in more detail. Dub could not be part of the study set, as its license, AGPLv3, is excluded by the selection protocol. Both are monorepos and were scanned at their most recent commit in December 2026 with the repository-based layers only, as no database was running. As Dub declares its schema in 18 separate files that the analyzer is unable to load as one schema, the files were consolidated into a single file prior to the scan. In addition, the LLM-based detection was tested on the first 50 call sites found in each project, using DeepSeek as both Discoverer and Verifier. The results are presented in Table \ref{tab:largeprojects}.
-
-\begin{table}[ht]
-    \centering
-    \caption{Results of the scan of two large open-source projects}
-    \vspace{6pt}
-    \small
-    \begin{tabular}{lcc}
-      \hline
-      \textbf{Measure} & \textbf{Dub} & \textbf{Cal.diy} \\ \hline
-      Source files analyzed                    & 2,133 & 4,546 \\ \hline
-      Prisma operations seen by the analyzer    & 3     & 488   \\ \hline
-      Deterministic findings                    & 0     & 134   \\ \hline
-      \quad Missing pagination                  & --    & 104   \\ \hline
-      \quad N+1 query in a loop                 & --    & 14    \\ \hline
-      \quad Missing index on a filtered field   & --    & 12    \\ \hline
-      \quad Sequential independent awaits       & --    & 4     \\ \hline
-      Static analysis time (s)                  & 3.4   & 6.4   \\ \hline
-      LLM findings (50 call sites)              & 8     & 11    \\ \hline
-      LLM cost (US\$)                           & 0.013 & 0.013 \\ \hline
-    \end{tabular}
-    \label{tab:largeprojects}
-\end{table}
-
-Both projects were analyzed by the static analyzer in a few seconds; however, there was a considerable difference in the coverage of the analyzer. In Cal.diy, it identified 488 Prisma operations and uncovered 134 findings, the majority of which are in the repository classes inside the \rid{packages/features} folder. In Dub, it was able to identify only 3 Prisma operations in 2,133 source files and reported no finding. Dub's Prisma client is created inside a factory function and exported via a global variable, and without installing the dependencies the type of this client cannot be resolved. This is the same type of coverage gap that was noticed in the open-source study set, and it demonstrates that a lack of findings does not imply that the code is free of issues.
-
-Each of the 14 N+1 findings in Cal.diy was checked against the source code at the reported location, and the outcome is shown in Table \ref{tab:calnplusone}.
-
-\begin{table}[ht]
-    \centering
-    \caption{Outcome of the check of the 14 N+1 findings in Cal.diy}
-    \vspace{6pt}
-    \small
-    \begin{tabular}{p{4.6cm}cp{7cm}}
-      \hline
-      \textbf{Outcome} & \textbf{Findings} & \textbf{Example} \\ \hline
-      Real problem, can be batched & 5 & A webhook query and a delete executed for each scheduled job; record-by-record deletes in a cleanup script \\ \hline
-      Real per-item query, no batch operation in Prisma & 7 & Upserts and updates with different data for each row \\ \hline
-      False alarm & 2 & A loop over a fixed list of two values \\ \hline
-      Total & 14 & \\ \hline
-    \end{tabular}
-    \label{tab:calnplusone}
-\end{table}
-
-Thus, 12 of the 14 findings indicate that a real query was performed per item, and five of these findings could be replaced by a single batched query.
-
-The LLM-based detection is independent of type information, and it detected issues in Dub, where the static analyzer detected almost nothing. Of the eight Dub findings, the three N+1 findings are correct, while the four missing-index findings are false since the fields in the queries are indexed in the full schema, of which the model only sees a small portion, and the missing-pagination finding is false because the query is already limited. In Cal.diy, ten of the eleven LLM findings are sequential awaits in the clean-up code of end-to-end tests, which has no impact in production, and two of them are duplicates. When the project was scanned for the first time, all 50 call sites were selected from a minified package-manager file in the Cal.diy repository and no problems were found, so the folder containing this file was excluded from the discovery step and the project was scanned again. These findings suggest that the discovery step dictates which code the model is asked about, and that the model is not as reliable when it has to rely on schema information that was not presented to it.
-
-\section{Results of the LLM-Based Detection}
-\label{sec:llmresults}
-The four models were used with the LLM-based detection approach on the same 46 problems, with the same scorer as used for the deterministic configurations. The discovery step resulted in 25 call sites (12 for the e-commerce application and 13 for the blog application), all of which were answered by each model. The results are shown in Table \ref{tab:llm} and compared to B2 and C3.
-
-\begin{table}[ht]
-    \centering
-    \caption{LLM-based detection on the 46 injected problems}
-    \vspace{6pt}
-    \small
-    \begin{tabular}{lccccccc}
-      \hline
-      \textbf{Model} & \textbf{Access} & \textbf{TP} & \textbf{FP} & \textbf{P (\%)} & \textbf{R (\%)} & \textbf{F1 (\%)} & \textbf{Time (s)} \\ \hline
-      deepseek-chat & Paid & 10 & 1 & 90.9 & 21.7 & 35.1 & 38.7 \\
-      gpt-oss-120b (Groq) & Free & 10 & 5 & 66.7 & 21.7 & 32.8 & 177.2 \\
-      qwen3.8-27b (Groq) & Free & 10 & 0 & 100.0 & 21.7 & 35.7 & 120.0 \\
-      qwen2.5-coder:7b (local) & Free & 4 & 1 & 80.0 & 8.7 & 15.7 & 86.7 \\ \hline
-      B2 (deterministic) & -- & 17 & 0 & 100.0 & 37.0 & 54.0 & -- \\
-      C3 (deterministic) & -- & 33 & 2 & 94.3 & 71.7 & 81.5 & -- \\ \hline
-    \end{tabular}
-    \label{tab:llm}
-\end{table}
-
-The three larger models detected the same 10 problems: all 6 unpaginated queries and 4 of the 6 N+1 problems. As the recall is identical for these models, it is limited by the call sites selected by the discovery step rather than by the model. They differ in precision: qwen3.8-27b raised no false alarm, deepseek-chat raised one missing-index false alarm, and gpt-oss-120b raised five, two of which were proposed categories for indexes in the migration file. The small local model detected only 4 N+1 problems. No model detected a missing index, an excessive relation load or a repeated query, and the data-quality and divergence problems cannot be seen in source code at all. The times for the free cloud models include waiting for their rate limits. A full run with the paid model cost about US\$0.007.
-
-Stability was measured on 30 fixture call sites with five runs each. For deepseek-chat, gpt-oss-120b and qwen2.5-coder:7b, all five runs reached the same decision and produced the same fingerprints for every call site (100\% in both measures).
-
-\begin{table}[ht]
-    \centering
-    \caption{LLM-based detection on the fixtures}
-    \vspace{6pt}
-    \small
-    \begin{tabular}{lcccc}
-      \hline
-      & \multicolumn{2}{c}{\textbf{Prisma}} & \multicolumn{2}{c}{\textbf{Other libraries}} \\
-      \textbf{Model} & \textbf{Detected} & \textbf{False alarms} & \textbf{Detected} & \textbf{False alarms} \\ \hline
-      deepseek-chat & 2/5 & 0/5 & 21/21 & 0/17 \\
-      gpt-oss-120b (Groq) & 2/5 & 1/5 & 21/21 & 0/17 \\
-      qwen2.5-coder:7b (local) & 1/5 & 0/5 & 21/21 & 0/17 \\ \hline
-    \end{tabular}
-    \label{tab:llmfixtures}
-\end{table}
-
-The fixtures (Table \ref{tab:llmfixtures}) demonstrate that all the models identified the 21 positive cases that are written for Drizzle, TypeORM, Supabase, the \rid{pg} driver and raw SQL without reporting any near-miss case. The models were only able to identify one or two of the five cases on the Prisma fixtures, to which the deterministic rules apply, and gpt-oss-120b also reported one Prisma near-miss case.
-
 \section{Overall Comparison}
-The results of the study for each of the hypotheses, as well as the configurations compared for each hypothesis, are summarized in Table \ref{tab:hypotheses}.
+The main results of the study, and the configurations compared for each of them, are summarized in Table \ref{tab:hypotheses}.
 
 \begin{table}[ht]
     \centering
-    \caption{Overall outcome of the hypotheses}
+    \caption{Summary of the main results}
     \vspace{6pt}
     \small
-    \begin{tabular}{p{6.2cm}p{2.2cm}p{5cm}}
+    \begin{tabular}{p{6.4cm}p{2cm}p{5cm}}
       \hline
-      \textbf{Hypothesis} & \textbf{Comparison} & \textbf{Outcome} \\ \hline
-      Hybrid analysis detects a broader range of problems than SQL analysis alone & A vs C3 & Supported: 33 gained, 0 lost \\ \hline
-      ORM-aware analysis improves detection of application-level anti-patterns & A vs B1 & Supported: 12 gained, 0 lost \\ \hline
-      Runtime analysis provides stronger evidence than static analysis alone & C1 vs C2 & Contradicted: 0 gained, no change in confidence \\ \hline
-      Anomaly detection identifies meaningful changes & C2 vs C3 & Supported for data characteristics only \\ \hline
-      A substantial share of index findings needs no database & B1 vs B2 & Consistent but underpowered: share of 55.6\% \\ \hline
-      LLM-based detection matches the deterministic rules on Prisma code & LLM vs B2 & Contradicted: recall 21.7\% vs 37.0\% \\ \hline
+      \textbf{Question} & \textbf{Comparison} & \textbf{Outcome} \\ \hline
+      Does hybrid analysis detect more problems than SQL analysis alone? & A vs C3 & Yes: 33 gained, 0 lost \\ \hline
+      Does ORM-aware analysis detect problems that SQL analysis misses? & A vs B1 & Yes: 12 gained, 0 lost \\ \hline
+      Does the declared schema add index findings without a database? & B1 vs B2 & Yes: 5 gained, but not statistically significant \\ \hline
+      Does the actual schema reveal schema divergence? & B2 vs C1 & Yes: 4 gained, but not statistically significant \\ \hline
+      Does runtime evidence improve the detection? & C1 vs C2 & No: 0 gained, no change in confidence \\ \hline
+      Does anomaly detection identify data-quality changes? & C2 vs C3 & Yes: 12 gained, with 2 false positives \\ \hline
+      Does LLM-based detection match the deterministic rules on Prisma code? & LLM vs B2 & No: recall of 21.7\% vs 37.0\% \\ \hline
     \end{tabular}
     \label{tab:hypotheses}
 \end{table}
@@ -543,25 +468,25 @@ The highest precision of the LLM-based detection approach was 100\%, but the hig
 
 \begin{table}[ht]
     \centering
-    \caption{Deterministic layers and the LLM-based detection compared}
+    \caption{Comparison of the deterministic layers and the LLM-based detection}
     \vspace{6pt}
     \small
     \begin{tabular}{p{3cm}p{5.4cm}p{5.4cm}}
       \hline
       \textbf{Aspect} & \textbf{Deterministic layers} & \textbf{LLM-based detection} \\ \hline
       Recall on the benchmark & 37.0\% (B2) and 71.7\% (C3) & At most 21.7\% \\ \hline
-      Coverage & Every operation the analyzer resolves & Only the call sites that the discovery step selects for the model (25 on the benchmark, 50 per project) \\ \hline
-      Schema context & The complete declared and actual schema & A short schema excerpt, which caused all four false index findings in Dub \\ \hline
-      Time and cost & 6.4 s for the whole Cal.diy project, no cost & 39 to 177 s for 25 call sites on the benchmark, a paid or rate-limited service \\ \hline
+      Coverage & Every operation the analyzer resolves & Only the call sites that the discovery step selects for the model (25 on the benchmark) \\ \hline
+      Schema context & The complete declared and actual schema & A short schema excerpt; no model detected a missing index, and two models raised false index findings \\ \hline
+      Time and cost & 2.4 s (B2) to 9.8 s (C3) for a whole application, no cost & 39 to 177 s for 25 call sites on the benchmark, a paid or rate-limited service \\ \hline
       Evidence & Same result on each run, linked to code, schema, query and data evidence & Stable decisions, but the reasoning is in the model's own words \\ \hline
       Privacy & Runs locally & Source code is sent to a location outside of the organization (unless a local model is used) \\ \hline
       Database evidence & Detects schema divergence and data-quality problems & Sees only source code \\ \hline
-      Generality & Prisma only, and only if the client can be resolved & Other data-access libraries and code that the analyzer cannot resolve, such as Dub \\ \hline
+      Generality & Prisma only, and only if the client can be resolved & Other data-access libraries, as shown by the fixtures \\ \hline
     \end{tabular}
     \label{tab:detvsllm}
 \end{table}
 
-The comparison shows that the LLM-based detection is not a substitute for the deterministic layers, as it detects fewer problems and has no access to the database evidence. Its value is complementary: it covers code that the deterministic analysis is not able to resolve, and it detected all fixture cases for data-access libraries other than Prisma.
+It appears that the LLM was not meant to replace the deterministic layers – in the comparison it identified fewer issues and didn't have access to the database evidence. It is complementary – it is not tied to Prisma and it discovered all fixture cases for other data-access libraries than Prisma.
 
 \section{Chapter Summary}
-In this chapter, the results of six ablation configurations and a sensitivity arm are presented. The full hybrid C3 performed best (F1 = 81.5\%), static SQL analysis reported no issues, and B2 detected 17 issues with 100\% precision without any database. The divergence and data-quality issues were found by the actual schema and data-quality layers, while the runtime layer added none. The precision of the LLM-based detection reached up to 100\% and its recall at most 21.7\%, with stable decisions across runs. The static analyzer ran quickly on two large open-source projects but depended on resolving the Prisma client, while the LLM-based detection analyzed code the analyzer could not see, but came with more false positives.
+Results are presented for six ablation configurations, and a sensitivity arm. The full hybrid C3 achieved the best results (F1 = 81.5\%), static SQL analysis did not yield any results and the B2 tool was finding 17 issues (100\% precision with no database). The divergence and data-quality were discovered by the layers included in the actual schema and in the data-quality layer, respectively, with the runtime layer increasing the wall time from 2.5 to 9.8 seconds. LMs results showed up to 100\% precision and highest of 21.7\% recall with consistent decision-making across trials. The static analyzer did not fail on 30 open-source repositories, and reported 1,221 findings, with no measures taken at any repository of which it detected no Prisma operation.

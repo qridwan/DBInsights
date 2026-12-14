@@ -2,46 +2,126 @@
 \label{chap:3}
 
 \section{Overview}
-The methodology and experimental framework for the detection of database performance and data-quality issues in ORM-based applications are presented in this chapter. It encompasses the whole workflow, the test applications, injection of the ground truth, evidence layers, evidence correlation and evaluation procedures.
+This chapter describes the approach and experiment setting adopted for detecting the performance and data quality problems in the ORM based applications. It outlines the entire process including test applications, ground truth injection, evidence layers, evidence correlation, LLM-based detection and evaluation processes.
 
-In the study, two groups of evidence are considered: evidence which is available from the source repository without a connection to the database, i.e. the application source, the SQL text and the declared schema, and evidence which is available only with a connection to the database, i.e. the actual schema, the runtime query behaviour and the data-quality statistics. The configurations that are evaluated are: static SQL analysis only, static ORM analysis with the declared schema, static ORM analysis without the declared schema, and three hybrid configurations which add the remaining layers in a sequential fashion.
+Two groups of evidence are considered in the study: evidence which is available from the source repository without a connection to the database, i.e. the application source, the SQL text and the declared schema, and evidence which is available only with a connection to the database, i.e. the actual schema, the runtime query behaviour and the data-quality statistics. The analyzed configurations are static SQL analysis, static ORM analysis (without declared schema) and three hybrid configurations that introduce the additional layers, one by one. An LLM-based detection approach is tested against the same problems; also, the framework is used for the open source projects.
 
-This chapter also includes the system architecture and the evaluation measures used in the study.
+The chapter also introduces the system architecture, which depicts the processing of the evidence within the repository-based and database-based branches, and also how the results are verified. Precision, recall, F1-score, false-positive rate, detection latency, analysis time and cost are defined as the primary evaluation measures used in the study.
 
 \section{Work Flow}
-The overall workflow of the study is illustrated in Figure \ref{fig:flowchart}. The workflow summarizes the major stages of the study, from preparation of the test applications to the final statistical analysis. The LLM based detection is performed on the same test applications, and results are compared to the same manifest as the deterministic configurations, but as a separate branch.
+The proposed flow to carry out the study is presented in the following flowchart: Figure \ref{fig:flowchart} The workflow details the major phases of the study from preapplications of various tests through to evaluation.
 
 \begin{figure}[ht!]
 \centering
-\begin{tikzpicture}[node distance=1.55cm]
-\node (start) [startstop, text width=7cm] {Test applications with deterministic seed data};
-\node (inject) [process, text width=7cm, below of=start] {Ground-truth injection recorded in a manifest};
+\begin{tikzpicture}[node distance=1.6cm]
+\node (start) [startstop, text width=7cm] {Two test applications with seed data};
+\node (inject) [process, text width=7cm, below of=start] {Injection of 46 known problems, recorded in a manifest};
 \node (layers) [io, text width=5.6cm, below of=inject] {Evidence collection from six layers};
 \node (corr) [process, text width=7cm, below of=layers] {Correlation of evidence into scored findings};
-\node (score) [process, text width=7cm, below of=corr] {Scoring of findings against the manifest};
-\node (abl) [process, text width=7cm, below of=score] {Ablation over seven evidence configurations};
-\node (stat) [process, text width=7cm, below of=abl] {Statistical analysis of the stored results};
-\node (stop) [startstop, text width=7cm, below of=stat] {Results and discussion};
+\node (score) [process, text width=7cm, below of=corr] {Scoring of the findings against the manifest};
+\node (cmp) [process, text width=7cm, below of=score] {Comparison of the configurations by accuracy, time and cost};
+\node (real) [process, text width=7cm, below of=cmp] {Application to open-source projects};
+\node (stop) [startstop, text width=7cm, below of=real] {Results and discussion};
 \draw [arrow] (start) -- (inject);
 \draw [arrow] (inject) -- (layers);
 \draw [arrow] (layers) -- (corr);
 \draw [arrow] (corr) -- (score);
-\draw [arrow] (score) -- (abl);
-\draw [arrow] (abl) -- (stat);
-\draw [arrow] (stat) -- (stop);
-\node (llm) [process, text width=3cm] at ([xshift=6.2cm]corr) {LLM-based detection (Discoverer and Verifier)};
+\draw [arrow] (score) -- (cmp);
+\draw [arrow] (cmp) -- (real);
+\draw [arrow] (real) -- (stop);
+\node (llm) [process, text width=3cm] at ([xshift=6.2cm]corr) {LLM-based detection};
 \draw [arrow] (inject.east) -| (llm.north);
 \draw [arrow] (llm.south) |- (score.east);
 \end{tikzpicture}
-\caption{Flow chart.}
+\caption{Workflow of the study.}
 \label{fig:flowchart}
 \end{figure}
 
-The detailed steps of data preparation, evidence collection, correlation, and evaluation are described in the following subsections.
+The steps of the workflow are as follows:
+\begin{itemize}
+    \item \textbf{Test applications:} Two applications are written using Prisma and PostgreSQL, and populated with deterministic seed data (Section \ref{sec:dataanalysis}).
+    \item \textbf{Injection of known problems:} 46 known problems are injected in the two applications, and the type and location of each problem are noted in a manifest. The manifest constitutes the ground truth of the study (Section \ref{sec:dataanalysis}).
+    \item \textbf{Evidence collection:} There are six layers which collect evidence on the problems. Three layers just read the source repository, and three layers require a connection to the database (Section \ref{sec:layers}).
+    \item \textbf{Correlation:} The correlation engine groups the evidence of the layers that covers a common location together into a single scored finding (Section \ref{sec:correlation}).
+    \item \textbf{LLM-based detection:} Another branch is based on the use of an LLM to evaluate the same test applications, without the six layers (Section \ref{sec:llmmethod}).
+    \item \textbf{Scoring:} The findings of both branches are scored against the manifest by one scorer, to see how many true positives, false positives and false negatives each branch achieves (Section \ref{sec:measures}).
+    \item \textbf{Comparison:} The layers are turned on one at a time in seven different evidence configurations, whose accuracy, time and cost are compared with statistical tests, and the LLM-based detection is compared with these evidence configurations (Section \ref{sec:measures}).
+    \item \textbf{Application to open-source projects:} The framework is executed on open-source projects other than the code from this study, to observe its behaviour on real code (Section \ref{sec:realmethod}).
+\end{itemize}
+
+The system architecture and the detailed steps of data analysis, evidence layers and evaluation are described in the following subsections.
+
+\subsection{System Architecture}
+The overall system architecture of the framework is illustrated in Figure \ref{fig:architecture}. The architecture represents the complete path from the six evidence sources, through the correlation engine, to the findings displayed to the developer.
+
+\begin{figure}[ht!]
+\centering
+\begin{tikzpicture}
+\node (l1) [process, minimum width=5.2cm, minimum height=0.9cm] at (0,0) {ORM source code};
+\node (l2) [process, minimum width=5.2cm, minimum height=0.9cm] at (0,-1.2) {SQL};
+\node (l3) [process, minimum width=5.2cm, minimum height=0.9cm] at (0,-2.4) {Declared schema};
+\node (l4) [io, minimum width=4.2cm, minimum height=0.9cm] at (0,-4.4) {Actual schema};
+\node (l5) [io, minimum width=4.2cm, minimum height=0.9cm] at (0,-5.6) {Runtime query stream};
+\node (l6) [io, minimum width=4.2cm, minimum height=0.9cm] at (0,-6.8) {Data-quality profile};
+\draw [dashed] (-3.2,-3.4) -- (3.2,-3.4);
+\node [fill=white, font=\scriptsize] at (0,-3.4) {no database connection above this line};
+\node (eng) [decision, shape=rectangle, minimum width=2.4cm, minimum height=7.6cm, text width=2.2cm] at (6.2,-3.4) {Correlation engine};
+\node (fnd) [startstop, minimum width=2.8cm, text width=2.6cm] at (10.2,-1.4) {Scored findings};
+\node (dash) [process, minimum width=2.8cm, text width=2.6cm] at (10.2,-3.4) {Dashboard with evidence chain};
+\node (ai) [process, minimum width=2.8cm, text width=2.6cm] at (10.2,-5.6) {AI explanation layer};
+\draw [arrow] (l1.east) -- (l1.east -| eng.west);
+\draw [arrow] (l2.east) -- (l2.east -| eng.west);
+\draw [arrow] (l3.east) -- (l3.east -| eng.west);
+\draw [arrow] (l4.east) -- (l4.east -| eng.west);
+\draw [arrow] (l5.east) -- (l5.east -| eng.west);
+\draw [arrow] (l6.east) -- (l6.east -| eng.west);
+\draw [arrow] (eng.east |- fnd.west) -- (fnd.west);
+\draw [arrow] (fnd) -- (dash);
+\draw [arrow, dashed] (dash) -- (ai);
+\node (llm) [process, minimum width=2.8cm, text width=2.6cm] at (6.2,1.6) {LLM-based detection};
+\draw [arrow] (l1.north) |- (llm.west);
+\draw [arrow, dashed] (llm.east) -| (fnd.north);
+\end{tikzpicture}
+\caption{System architecture of DBInsight.}
+\label{fig:architecture}
+\end{figure}
+
+Figure \ref{fig:architecture} shows the overall processing structure. The evidence sources are split in two sets: those available in the repository, and those that need access to the database. The top branch can be deployed to a routine environment or to a continuous integration pipeline, since all the resources above the dashed line are only required to read the repository and those below the dashed line are required to have database credentials. The static analysis is implemented as a TypeScript core without any possibility to access the database and all other layers are implemented as Python services that call the TypeScript core as a subprocess. The whole data source code of the framework remains freely available. \cite{dbinsight_repo}.
+
+\subsubsection{Repository-Based Branch}
+The top of the architecture depicts the repository-based branch, which needs no database connection. Its three parts work as follows:
+\begin{itemize}
+    \item \textbf{ORM source code:} The TypeScript source code is turned into a syntax tree and for every Prisma call, the analyzer keeps track of the loops, filtered fields, pagination and awaiting. Then a series of rules such as N+1 in a loop, paging out and unbounded mutation are used to generate the candidate problems.
+    \item \textbf{SQL:} The SQL statements are passed through SQLGlot for analysis, to capture the pattern of usage of tables, columns, filters and joins within each statement, to enable comparing the pattern from the ORM calls that generated the query.
+    \item \textbf{Declared schema:} The models, fields, relations and indexes defined in the \rid{schema.prisma} file are extracted, and the filtered field that hasn't yet got an index, is considered a missing candidate index – there is no database connection under this umbrella.
+\end{itemize}
+
+\subsubsection{Database-Based Branch}
+The bottom part of the architecture depicts the database-based branch, which needs database credentials. It consists of three parts, which act as follows:
+\begin{itemize}
+    \item \textbf{Actual schema:} The actual schema is generated from the database catalog—the actual tables, columns and indexes are compared to the declared schema, and indexes that are in the catalog, but not declared, or that were declared but are not applied, are listed.
+    \item \textbf{Runtime query stream:} Retry runtime query stream: All queries are collected from a running application, normalised to their shape, duration and number of runs per request, and queried for any patterns in the source code that are causing slow or repeated queries.
+    \item \textbf{Data-quality profile:} A data-quality profile gathers statistics over time, including the percent of NULLs, count of distinct values and distribution of values, etc., and only notifies of a change if most of the anomaly detectors (z-score, IQR and moving average detectors) agree.
+\end{itemize}
+
+\subsubsection{LLM-Based Branch}
+The LLM-based detection is a separate path between the source code and the findings:
+\begin{itemize}
+    \item \textbf{LLM-based detection:} The Code Windows surrounding any call site in a Repository are scrubbed for any secrets and analysed by the Discoverer and by an independent Verifier, and a candidate is considered a discovery when both Discoverer and Verifier deem the relevant secret to be present in the relevant call site. The results are not correlated and are distinguished from the result of the determination.
+\end{itemize}
+
+\subsubsection{Correlation and Findings}
+The evidence of both branches is joined and presented by the following parts:
+\begin{itemize}
+    \item \textbf{Correlation engine:} The correlation engine is used to correlate evidence by code location, or by object in a database, and scores the competing hypotheses by supporting and conflicting evidence, giving added confidence when there's evidence from multiple layers of a problem.
+    \item \textbf{Scored findings:} All accepted hypotheses are collapsed into findings which have a Type, a level of Severity, a degree of Confidence, an Evidence list and a stable fingerprint which can be matched to a scan fingerprint.
+    \item \textbf{Dashboard with evidence chain:}  Web dashboard (Next.js and FastAPI): Results are displayed on a web dashboard including a chain of evidence for every evidence item that helps to show the layer from where the evidence comes.
+    \item \textbf{AI explanation layer:} A possibility is a read-only copy of a finding is sent to an LLM which only returns four text fields (issue, root cause, impact and recommendation), the LLM can't modify the finding, so it can't affect the evaluation.
+\end{itemize}
 
 \subsection{Data Analysis}
 \label{sec:dataanalysis}
-The first step of the workflow is to prepare the applications and the data on which the framework is evaluated. This involves creating the two test applications, the injection of the ground-truth problems, and the specification of the unit in which all the results will be reported. Precision and recall can only be computed when the ground truth is fully known, and thus purpose-built applications are used. The complete source code of the framework is publicly available \cite{dbinsight_repo}.
+Initial steps of the workflow involve preparation of the applications and the data they are evaluated with respect to the framework. This stage features the two test applications, the ground-truth problems to be injected, the open-source projects in which all results are reported and the structure in which them. Only purpose built applications allow Precision and Recall to be calculated because the ground truth information is fully known; Open source applications demonstrate the framework operation on applications written outside the scope of this study.
 
 \subsubsection{Test Applications:}
 This study is conducted on two test applications. They are both implemented with Next.js (API route handlers) and Prisma / PostgreSQL 16, and can be started with their database via Docker Compose. The source code of both applications is available in the same repository \cite{dbinsight_apps}.
@@ -57,15 +137,20 @@ The problems are grouped into 3 categories. The performance category includes 30
 
 The performance issues are injected into the source code. Data-quality issues are applied after the clean seed as idempotent SQL and are limited to the final 30 days of the seed time, meaning that each data-quality issue deviates from the history of its own column. The schema-divergence problems are created by manually written migrations that are not reflected in the schema file.
 
+\subsubsection{Open-Source Projects:}
+\label{sec:realmethod}
+The framework is used for open source projects in the field of Prisma in addition to the test applications. For these projects, unlike below, there are no ground truth – therefore only the number of findings and the coverage of the analyzer are reported – not the precision and recall. Since none of these projects are running any database and therefore only using the repository based layers.
+
+The repositories are picked using a protocol designed before the search and that is taken advantage of by code, without depending on what the analyzer is able to find in them \cite{dbinsight_realworld}. All repositories with the Prisma topic in the TypeScript repository on GitHub are sampled at random and then provided as the candidates to answer. A repository is included if it is used with Prisma and PostgreSQL, has 20 or more models coded in TypeScript, had a commit in the past 12 months, has a permissive licence, and is not a fork, tutorial or template repository. The study set consists of the first 30 repositories that meet all criteria.
+
 \subsubsection{The Finding Model:}
 Each evidence layer outputs its results in a standard, common structure known as a finding. A finding consists of a rule identifier, severity, confidence, location, title, description, list of evidence items and a fingerprint. The evidence items are each labelled with the name of the layer in which they originated.
 
 The fingerprint identifies the same problem in each run. It is based on the rule identifier, the file path, the name of the enclosing function and the normalized call expression, and never includes a line number, thus it is not affected when unrelated lines move. The finding structure has a schema version; whenever the shape of the finding structure changes, the version is incremented.
 
 \subsection{Evidence Layers}
-In the second phase the evidence from the prepared applications is collected. There are two types of evidence mentioned above and accordingly, the collection is split into repository-based processing and database-based processing. The repository-based branch relies on static ORM analysis, SQL analysis and the declared schema, whereas the database-based branch relies on the actual schema, runtime query capture and data-quality profiling.
-
-The static analysis is realized as a TypeScript core that has no database access, with the rest of the layers being realized as Python services. The Python services invoke the TypeScript core as a subprocess, via a JSON contract; as such, the static analysis logic is never duplicated.
+\label{sec:layers}
+The second phase of the process is to gather evidence from the ready to launch applications. The evidence from which it could be drawn is split into repository based processing and database based processing. The repository-based branch is based on static ORM analysis, the declared schema and SQL analysis, while the database-based branch is based on the actual schema and runtime query capture/datacl quality profiling. The evidence from all layers is then correlated and the LLM based detection is evaluated as an independent technique.
 
 \subsubsection{Static ORM Analysis:}
 Static ORM analysis is a source code analysis of the application that does not involve running the application. The source is analyzed using the ts-morph library \cite{tsmorph}, and the type checker is used to find all calls to the Prisma client. The model, operation, arguments, enclosing function and enclosing loop (if any) are recorded for each call.
@@ -74,7 +159,7 @@ The data-flow resolution step identifies the source of the collection that a loo
 
 \begin{table}[ht]
     \centering
-    \caption{Static rules of the analysis core}
+    \caption{The five rules of the static ORM analysis}
     \vspace{6pt}
     \small
     \begin{tabular}{p{5.4cm}p{1.8cm}p{6.2cm}}
@@ -119,7 +204,7 @@ The read-only connection to the live database is used by the data-quality profil
 Time windows over the creation-time column of each table are used to create a history. Twelve consecutive 30-day windows are profiled, and each window is stored as a separate run. The profiler does not apply any threshold and makes no judgement. Also, a referential-integrity check finds the number of child rows that have a foreign-key value for which there is no parent row, for each declared relation.
 
 \subsubsection{Anomaly Detection:}
-Three interpretable detectors judge the current value of a metric with respect to the history of the same metric. There is no fixed threshold; the expected range is learned from the history of each column.
+The profiler just takes the measurement and the anomaly detections determine if the value taken is a problem. Three interpretable detectors rate the current value of a metric in relation to the history of this metric. This is not a set threshold; this range is determined by historical data for each column.
 
 For a history $x_1,\dots,x_n$ with mean $\mu$ and sample standard deviation $\sigma$, the z-score detector uses the standard formulation \cite{chandola2009anomaly} and accepts an observation $x$ within the range
 \begin{equation}
@@ -144,21 +229,26 @@ In this study the parameters are $k = 3$, $m = 1.5$ and $w = 6$, and a detector 
 A finding is reported when a majority of the detectors that could judge agree, and its confidence rises with the agreement. Only increases are reported as findings, namely a NULL spike, a duplicate spike or a distribution shift.
 
 \subsubsection{Correlation Engine:}
-The correlation engine joins the findings of all layers on the location that they describe and produces one finding for each problem. At one site, defined by a request route and a model, the engine may hold several competing hypotheses for the same symptom.
+\label{sec:correlation}
+There may be multiple duplicate problem reports. The correlation engine will use the place described by the two attributes of yours (a request route, a model, or a table, a column) to group your findings, and output one finding per problem.
 
-Each hypothesis $h$ is scored from the evidence for and against it. Every evidence item contributes a weight $w_i$ in nats of log-odds, and the total log-odds and the posterior belief are computed as
+There might be several different causes for a symptom at a particular point, such as without an index or N+1 query. Explanations: each is known as a hypothesis $h$. Each of the evidence items $i$ is given a weight $w_i$; weight values are positive when the evidence is in favor of the hypothesis, and negative when the evidence is contrary to the hypothesis. The weights are summed to form the weight-of-evidence formulation of \citep{good1985weight}:
 \begin{equation}
-    L(h) = \sum_{i} w_i ,
+    L(h) = \sum_{i} w_i .
+    \label{eq:logodds}
 \end{equation}
+
+The total $L(h)$ is then converted into a belief between 0 and 1 with the logistic function:
 \begin{equation}
     P(h) = \frac{1}{1 + e^{-L(h)}} .
+    \label{eq:belief}
 \end{equation}
 
-A hypothesis is believed when $L(h) \ge 0$, corresponding to a posterior of 0.5, and receives a high confidence when $L(h) \ge \ln 4$, corresponding to a posterior of 0.8. The weights used in this study are presented in Table \ref{tab:weights}. The weights are set by expert judgement and are not calibrated.
+By Equation (\ref{eq:belief}), a hypothesis is reported when $L(h) \ge 0$, which is a belief of at least 0.5, and it receives a high confidence when $L(h) \ge \ln 4$, which is a belief of at least 0.8. The weights used in this study are presented in Table \ref{tab:weights}. The weights are set by expert judgement and are not calibrated.
 
 \begin{table}[ht]
     \centering
-    \caption{Evidence weights of the correlation engine}
+    \caption{Weights of the evidence in the correlation engine}
     \vspace{6pt}
     \small
     \begin{tabular}{p{10.2cm}p{3.2cm}}
@@ -174,73 +264,37 @@ A hypothesis is believed when $L(h) \ge 0$, corresponding to a posterior of 0.5,
     \label{tab:weights}
 \end{table}
 
-The type of finding may change due to conflicting evidence. If static analysis suspects a missing index because none is defined in the schema file, but the actual schema contains that index and the runtime layer detects that the query is repeated within the same request, the missing-index hypothesis is removed and an N+1 finding is issued. The eliminated hypothesis remains on the surviving finding, and is marked as ruled out. There is no randomness anywhere in the process: the input is in a canonical order, and the same findings always yield identical output.
+For instance, if static analysis found a missing index with high confidence ($+1.5$) but actually the schema was found to have an index ($-4.0$). From Equations \ref{eq:logodds}) and \ref{eq:belief}), $L(h) = -2.5$ and $P(h) = 0.08$, respectively, and the missing-index hypothesis is excluded. In the case of a repeated query (with the same request), an N+1 finding is raised from the runtime layer as well. The survived finding has the corresponding hypothesis that was eliminated; this is indicated as ruled out. The input is always in a canonical order and the same results prefix the same input every time there is randomness: no way.The only randomness is obviously in the finding process: the same findings produce the same output (in the same circumstances) for the same input (in the same circumstances), at least at the output stage there were none.
 
 \subsubsection{LLM-Based Detection:}
+\label{sec:llmmethod}
 As an extension of the research, an LLM-based detection approach is implemented, in addition to the deterministic layers. Unlike the static rules, which are specific to Prisma, this approach can be used for other ORMs and raw SQL.
 
 The approach consists of two stages. During the first stage, the candidate call sites are identified by a line-based discovery step, which does not rely on the model. The second stage involves a role called Discoverer that proposes if a call site belongs to a problem category, and a role called Verifier that independently confirms, rejects or downgrades the candidate. Only confirmed candidates are considered to be findings, with the level of confidence based on the agreement between the two roles.
 
 All code windows are scrubbed of secrets and connection strings before being sent to the model. The fingerprint of a finding by an LLM is based on the call site that was found by the discovery step, and not on the text that was written by the model. These findings are marked separately and are not part of the evidence of the static rules.
 
-Four models are used to evaluate the approach, including a paid model (DeepSeek \rid{deepseek-chat}) and three free models, two served by Groq (\rid{gpt-oss-120b} and \rid{qwen3.8-27b}) and one served locally via Ollama (\rid{qwen2.5-coder:7b}). The same prompts are used for all the models, and in each run the Discoverer uses the same model as the Verifier. Three experiments are conducted. First, the approach is evaluated on the same 46 injected problems and with the same scorer as the deterministic configurations, to make the precision, recall and F1 score directly comparable. Second, its stability is checked by running each of 30 fixture call sites five times and checking whether all the runs result in the same decision and the same fingerprint. Third, it is used on small fixtures that have been written for Prisma and for other data-access libraries (Drizzle, TypeORM, Supabase, the \rid{pg} driver and raw SQL), each with a positive case that must be reported and a near-miss case that must not be reported.
-
-\subsection{System Architecture}
-Figure \ref{fig:architecture} shows the overall system architecture of the framework. It starts with the six evidence sources, then goes through the correlation engine to the findings displayed to the developer. The LLM-based detection forms a separate path from the source code to the findings. The sources are broken down into two categories – sources that can be accessed from the repository and those that require database access.
-
-\begin{figure}[ht!]
-\centering
-\begin{tikzpicture}
-\node (l1) [process, minimum width=5.2cm, minimum height=0.9cm] at (0,0) {ORM source code};
-\node (l2) [process, minimum width=5.2cm, minimum height=0.9cm] at (0,-1.2) {SQL};
-\node (l3) [process, minimum width=5.2cm, minimum height=0.9cm] at (0,-2.4) {Declared schema};
-\node (l4) [io, minimum width=4.2cm, minimum height=0.9cm] at (0,-4.4) {Actual schema};
-\node (l5) [io, minimum width=4.2cm, minimum height=0.9cm] at (0,-5.6) {Runtime query stream};
-\node (l6) [io, minimum width=4.2cm, minimum height=0.9cm] at (0,-6.8) {Data-quality profile};
-\draw [dashed] (-3.2,-3.4) -- (3.2,-3.4);
-\node [fill=white, font=\scriptsize] at (0,-3.4) {no database connection above this line};
-\node (eng) [decision, shape=rectangle, minimum width=2.4cm, minimum height=7.6cm, text width=2.2cm] at (6.2,-3.4) {Correlation engine};
-\node (fnd) [startstop, minimum width=2.8cm, text width=2.6cm] at (10.2,-1.4) {Scored findings};
-\node (dash) [process, minimum width=2.8cm, text width=2.6cm] at (10.2,-3.4) {Dashboard with evidence chain};
-\node (ai) [process, minimum width=2.8cm, text width=2.6cm] at (10.2,-5.6) {AI explanation layer};
-\draw [arrow] (l1.east) -- (l1.east -| eng.west);
-\draw [arrow] (l2.east) -- (l2.east -| eng.west);
-\draw [arrow] (l3.east) -- (l3.east -| eng.west);
-\draw [arrow] (l4.east) -- (l4.east -| eng.west);
-\draw [arrow] (l5.east) -- (l5.east -| eng.west);
-\draw [arrow] (l6.east) -- (l6.east -| eng.west);
-\draw [arrow] (eng.east |- fnd.west) -- (fnd.west);
-\draw [arrow] (fnd) -- (dash);
-\draw [arrow, dashed] (dash) -- (ai);
-\node (llm) [process, minimum width=2.8cm, text width=2.6cm] at (6.2,1.6) {LLM-based detection};
-\draw [arrow] (l1.north) |- (llm.west);
-\draw [arrow, dashed] (llm.east) -| (fnd.north);
-\end{tikzpicture}
-\caption{System architecture of the hybrid analysis framework.}
-\label{fig:architecture}
-\end{figure}
-
-The top branch can be run in a development environment or in a continuous-integration pipeline, as all the components above the dashed line only need read access to the repository, while the components below the dashed line need database credentials. The operation of each part is as follows:
+Four models are used to evaluate the approach, including a paid model (DeepSeek \rid{deepseek-chat}) and three free models, two served by Groq (\rid{gpt-oss-120b} and \rid{qwen3.8-27b}) and one served locally via Ollama (\rid{qwen2.5-coder:7b}). The same prompts are used for all the models, and in each run the Discoverer uses the same model as the Verifier. Three experiments are conducted:
 \begin{itemize}
-    \item \textbf{ORM source code:} The TypeScript source code is turned into a syntax tree and for every Prisma call, the analyzer keeps track of the loops, filtered fields, pagination and awaiting. The candidate problems are then produced by rules like N+1 in a loop, missing pagination and unbounded mutation.
-    \item \textbf{SQL:} SQL statements are analysed with SQLGlot to identify the tables, columns, filters and joins used in each statement, so that the query shapes can be compared with the ORM calls that generated them.
-    \item \textbf{Declared schema:} Models, fields, relations and indexes are extracted from the \rid{schema.prisma} file, and a filtered field without a declared index is marked as a candidate missing index, without any database connection.
-    \item \textbf{Actual schema:} The actual tables, columns and indexes are pulled from the database catalog and matched against the declared schema; indexes that exist but are not declared, or are declared but were never applied, are displayed.
-    \item \textbf{Runtime query stream:} Each query is recorded by a collector attached to the running application, with its normalised shape, execution time and number of executions within a request, highlighting whether a pattern in the source code is causing slow or repeated queries.
-    \item \textbf{Data-quality profile:} Statistics about the data, like the ratio of NULLs, distinct value count and value distribution, are collected over time, and a change is only reported if the majority of the anomaly detectors (z-score, IQR and moving average) agree.
-    \item \textbf{LLM-based detection:} Code that has been scrubbed of secrets from windows around callsites in a repository is evaluated by a Discoverer and an independent Verifier, and a candidate is deemed a finding when both agree. These findings will not be fed into the correlation engine and will be reflected on a separate sheet from the deterministic findings.
-    \item \textbf{Correlation engine:} Evidence is grouped by code location or by database object, and competing hypotheses are scored with supporting and conflicting evidence, thus providing greater confidence when a problem is corroborated across multiple layers.
-    \item \textbf{Scored findings:} All accepted hypotheses are consolidated as findings with a type, severity, confidence, evidence list and a stable fingerprint that can be matched between scans.
-    \item \textbf{Dashboard with evidence chain:} Results are presented in a web dashboard (Next.js and FastAPI), where each finding is accompanied by a chain of evidence indicating the layer each evidence item came from.
-    \item \textbf{AI explanation layer:} Only a read-only copy of a finding is provided to an LLM, which returns only four text fields (issue, root cause, impact and recommendation), so it cannot change the finding or influence the evaluation.
+     \item \textbf{Accuracy:} The same set (46) of injected problems and the same scorer is used for the approach as in the case of the deterministic approaches so that the precision, recall and F1 score can be directly compared.
+    \item \textbf{Stability:} Stability - Five execution sequences (runs) are performed at each block of 30 call sites, and the consistency of the execution is determined with regard to both the decision and the fingerprint.
+    \item \textbf{Other libraries:} The approach is applied to small fixtures that are written for Prisma, and for other data-access libraries: Drizzle, TypeORM, Supabase, the \rid{pg} driver and raw SQL, each with a positive case to report and a near-miss case to not report.
 \end{itemize}
 
+Also noted is the time taken and the cost of each run. The time is the wall time of the run, this will be the number of seconds since the run was started plus any delay for rate limits with the free cloud model. The cost (in USD) represents the number of tokens received by the provider multiplied by the published price of the model per million tokens.
+
 \subsection{Evaluation Matrix}
-The final stage of the workflow is the evaluation matrix where the results obtained using each configuration are analysed using different detection and computational performance metrics. Configurations are based on different combinations of evidence layers and a common evaluation framework is utilized to compare the configurations with a common ground truth.
+\label{sec:measures}
+The last phase of this workflow is the evaluation matrix, which is a table that shows the results that were achieved using each configuration evaluated with various detection and computational performance metrics. The different kinds of configurations employ various evidence layers thus use a common evaluation framework to compare the different configurations on the same ground truth film.
+
+\textbf{Evidence Configurations:}
+\label{sec:configs}
+
+Each evidence layer is turned on one at a time and the detection is measured after each layer, to see what each evidence layer contributes. An experiment like this is referred to as an ablation. A configuration is a set of layers that are turned on and one pipeline runs the layers of that configuration.
 
 \begin{table}[ht]
     \centering
-    \caption{Evidence layers enabled in each configuration}
+    \caption{Evidence layers used in each configuration}
     \vspace{6pt}
     \small
     \begin{tabular}{lcccccc}
@@ -257,15 +311,15 @@ The final stage of the workflow is the evaluation matrix where the results obtai
     \label{tab:configs}
 \end{table}
 
-Table \ref{tab:configs} shows the six configurations of the ablation and the sensitivity arm A-log, where the SQL analyzer gets not the SQL text in the repository, but the statements that are captured from the running application. A configuration is a set of layers that are turned on, and one pipeline runs the layers specified by a configuration.
+Table \ref{tab:configs} shows the seven configurations. With Configuration A, only the SQL analysis is used. B1 adds the static ORM analysis and B2 adds the declared schema; no database connection is required for these three. C1 adds the actual schema, C2 adds the runtime query capture and C3 adds the data-quality profiling, which makes the full hybrid. The seventh configuration, A-log, is a sensitivity arm, where the SQL analyzer gets not the SQL text in the repository, but the statements that are captured from the running application.
+
+Every step between two configurations thus reflects one layer: the static ORM analysis (A to B1), the declared schema (B1 to B2), the actual schema (B2 to C1), the runtime layer (C1 to C2) and the data-quality layer (C2 to C3). The comparison of A with C3 shows the contribution of the whole hybrid.
 
 \textbf{Evaluation Module:}
 
-The evaluation module is used to present a common frame of reference to compare the various configurations. The results for all configurations are compared using the same manifests with 46 problems, and each configuration is executed 10 times for each application, meaning that all configurations are tested under the same conditions.
+There is a standard evaluation module to compare the various configurations. The same solutions are applied to 46 different problems in each of these configurations, with each configuration being run 10 times on each problem with each application, so all the configurations are tested under the same conditions.
 
-A single scorer module is used to calculate all the true positives, false positives and false negatives. A finding is matched to a manifest entry by problem type and location: the lines of a code finding should overlap the lines of an entry in the manifest, the table and column names of data and schema findings should match the manifest, and the route of a runtime finding should match the manifest. No hand counting is done.
-
-The result of each individual run is added to a results database, along with the commit of the source code that generated the result. Aggregation is only done when results are reported.
+A single scorer module is used to calculate all the true positives, false positives and false negatives. A problem type and location match is done between a finding and a manifest entry: the lines in a problem type should cover the lines in a manifest entry; the table and column names in the data finding or schema finding should be the same as in the manifest; and the route in a runtime finding should match the manifest. No hand counting is done. The outcome of each run is stored in a results database, with a commit of the source code which produced the result.
 
 \textbf{Precision:}
 
@@ -299,10 +353,16 @@ The false-positive rate relates the false positives of a problem type to a fixed
 
 Detection latency is the time in seconds, from the start of a run, that it takes to complete the first layer whose findings match a problem. The layers are performed in the order of their cost, first the layers requiring no connection, to make the latency reflect the cost of the layers.
 
-\textbf{Analysis Overhead:}
+\textbf{Computational Cost:}
 
-Analysis overhead is recorded as the CPU time and the wall time of a run. Also, the overhead of the runtime collector on the application is measured by switching the collector on and off in ABBA order, to cancel out drift over a session. The times reported are from the experimental computing environment and are thus used for comparative analysis.
+The CPU time and wall time of the run is recorded as the cost of a configuration. In addition, switching the collector on and off, ABBA, to cancel drift over a session, has been measured to get an overhead of the runtime collector on the application. Times are reported from experimental computing environment and are reported for comparative purposes. The time and the price of a run (from Section \ref{sec:llmmethod}) is the cost for LLM-based detection.
+
+\textbf{zunika deermax false alarm:}
+
+The false alarms of the anomaly detectors are counted by a walk-forward backtest on the history of the clean seed data. Each window is compared with the previous windows only and since the previous windows history is known and clean, all alarms in previous windows are false alarms.
 
 \textbf{Statistical Tests:}
 
-The system being deterministic, the accuracy remains the same from one repetition to the next and the uncertainty is only due to the limited number of problems (46). Thus, 95\% bootstrap intervals over the problems are presented \cite{efron1993introduction} and, in order to compare two configurations, the exact McNemar test is applied to the per-problem results \cite{mcnemar1947note}. The Wilcoxon signed-rank test \cite{wilcoxon1945individual} is used to compare timings, with Cliff's delta as the effect size \cite{cliff1993dominance}. The four pre-specified comparisons (B1 vs B2, B2 vs C1, C1 vs C2 and A vs C3) are corrected as one family using the Holm procedure \cite{holm1979simple} and proportions are presented with the Wilson interval \cite{wilson1927probable}. The results are presented in Chapter 4.
+Since it is a deterministic system, the accuracy of the system will be the same for each repetition and noise will only arise because of the finite number of problems (46). As a result, 95\% bootstrap intervals are reported on the problems, and a McNemar test is used exactly on results for the per-problem results for comparing two configurations \cite{mcnemar1947note}, \cite{efron1993introduction}. Timing are compared using Wilcoxon signed-rank test \cite{wilcoxon1945individual} and Cliff's delta as the effect size parameter \cite{cliff1993dominance}. The four pre-specified comparisons (B1 vs B2, B2 vs C1, C1 vs C2 and A vs C3) are corrected as one family using the Holm procedure \cite{holm1979simple} and proportions are presented with the Wilson interval \cite{wilson1927probable}. 
+
+The final numerical results, together with cost measurements, and the comparison and discussion, are given in Chapter 4.
