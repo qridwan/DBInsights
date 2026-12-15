@@ -48,17 +48,6 @@ It has been demonstrated in the past that database problems in ORM-based applica
 
 Turcotte et al. \cite{turcotte2022reformulator} were able to successfully locate N+1 patterns via static data-flow analysis, and Dintyala et al. \cite{dintyala2020sqlcheck} were able to diagnose SQL anti-patterns more precisely by taking into account the data and the schema along with the query. Schelter et al. \cite{schelter2018automating} also demonstrated that, given the history of profiling metrics, it is possible to detect data-quality changes. These results demonstrate that each individual technique used in this study already exists. Open-source tools such as loophound \cite{loophound} also detect ORM queries inside loops statically, but none of the reviewed tools or studies uses an LLM to detect ORM performance problems. The contribution and the limitation of each reviewed study are compared in Table \ref{tab:reviewed}.
 
-The present study goes one step further than the above, assessing six evidence layers and their combination in a common experimental setting and also distinguishing between the declared schema and the actual schema, thus allowing the difference between the two to be quantified.
-
-But one should be careful when comparing these results to previously reported numbers, since the programming language, the ORM, the benchmark and the evaluation settings are different and may impact the numbers. Hence, in this study, results are used mostly for a comparative analysis of the different configurations that are evaluated under the same experimental conditions, and no existing tool is run for comparison.
-
-\section{Research Gap}
-The reviewed literature shows two major approaches to detecting database problems. Application-side methods can detect ORM anti-patterns from source code, but their findings are not checked against the actual database. Database-side methods can analyse SQL, schemas and data, but they cannot observe ORM calls whose SQL is generated only at run time.
-
-Although previous studies have investigated static ORM analysis, SQL anti-pattern detection, index selection and data-quality verification, fewer studies provide a systematic comparison of these sources of evidence using a common experimental framework. In particular, the contribution of the declared schema, which is available without a database connection, and its divergence from the actual schema require further comparative analysis.
-
-Therefore, this study evaluates configurations ranging from static SQL analysis alone to a full hybrid of all six evidence layers under a common experimental protocol. Table \ref{tab:reviewed} summarises the contributions and limitations of the reviewed studies.
-
 {\footnotesize
 \begin{singlespace}
 \begin{longtable}{p{2.9cm}p{5.6cm}p{5.6cm}}
@@ -90,3 +79,15 @@ Rahaman et al. \cite{rahaman2025evaluating} & Examines the LLM's SQL comprehensi
 \end{longtable}
 \end{singlespace}
 }
+
+The present study goes one step further than the above, assessing six evidence layers and their combination in a common experimental setting and also distinguishing between the declared schema and the actual schema, thus allowing the difference between the two to be quantified.
+
+However, should these numbers be compared to previous reports, one should be mindful of the difference between the programming language of the previous reports, the difference in the both ORMs and the difference in the benchmark or evaluation situation that could influence the numbers. Therefore, in this work, measured results are almost exclusively employed to compare the different configurations studied and assessed under the identical experimental conditions, and the results of no existing tool are compared.
+
+\section{Research Gap}
+Through the literature survey it is shown that there are two major ways of identifying database difficulties. Application-side approaches for detecting ORM anti-patterns rely on source code. However, there is no validation of the recognized anti-pattern with the actual database. For readers requiring insight into SQL, schemas and data, database-side methods will work well, but they will fail to be able to read ORM calls where SQL is generated from runtime.
+
+While different types of sources of evidence have been explored by previous research, there are few studies that provide a systematic comparison among them, adapting a common experimental framework for the three sources of evidence mentioned above: Static ORM analysis, SQL anti-pattern detection, index selection and data-quality verification. In particular, a comparison of the declared schema (which does not involve a database connection) and the actual schema is needed, since it differs from the actual schema.
+
+In this study, then, we test configurations, starting from the “pure” SQL analysis down to a complete hybrid of all six evidence layers, both with an identical experimental protocol.
+

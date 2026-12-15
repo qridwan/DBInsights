@@ -277,51 +277,7 @@ There were 2,496 repositories on GitHub that included the TypeScript topic in th
     \label{tab:realworld}
 \end{table}
 
-The 30 repositories of the study set are listed in Table \ref{tab:studyset} along with the commit they were analyzed at, the number of models they contained in their schemas, the number of Prisma operations the analyzer was able to find and the number of findings. The selection protocol and the decision for each of the repositories examined as well as all 1,221 findings, can be found in the project repository, \cite{dbinsight_realworld}.
-
-{\small
-\begin{longtable}{p{0.6cm}p{6.2cm}p{1.4cm}p{1.1cm}p{1.6cm}p{1.3cm}}
-\caption{The 30 open-source repositories of the study set}
-\label{tab:studyset} \\
-      \hline
-      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
-\endfirsthead
-      \hline
-      \textbf{No.} & \textbf{Repository} & \textbf{Commit} & \textbf{Models} & \textbf{Prisma operations} & \textbf{Findings} \\ \hline
-\endhead
-      1 & \url{github.com/AstorisTheBrave/Rostra} & \rid{6a7e5ec} & 65 & 251 & 34 \\ \hline
-      2 & \url{github.com/ChrisDANG-data/Household-Finance-AI} & \rid{0ddf797} & 11 & 6 & 4 \\ \hline
-      3 & \url{github.com/DenGian/concord} & \rid{b9ba781} & 7 & 46 & 2 \\ \hline
-      4 & \url{github.com/FurlPay/furlpay-bot} & \rid{5c2034a} & 55 & 907 & 154 \\ \hline
-      5 & \url{github.com/Hereetria/shearcraft-booking} & \rid{993dfa4} & 8 & 0 & 0 \\ \hline
-      6 & \url{github.com/JENILP07/srsm_service-request-management-system} & \rid{1f3ed2a} & 13 & 26 & 10 \\ \hline
-      7 & \url{github.com/JonathanSolvesProblems/bloom} & \rid{c27fecd} & 6 & 88 & 8 \\ \hline
-      8 & \url{github.com/KatkamKoushik/guardai} & \rid{75108e6} & 8 & 23 & 6 \\ \hline
-      9 & \url{github.com/MuratOfficial/pathlogs} & \rid{6f6e4ab} & 31 & 397 & 92 \\ \hline
-      10 & \url{github.com/Praashh/Helix} & \rid{8ac6c22} & 4 & 31 & 6 \\ \hline
-      11 & \url{github.com/Shramkoweb/Portfolio} & \rid{d59380c} & 2 & 7 & 3 \\ \hline
-      12 & \url{github.com/Yuceldayan/academix-2.0} & \rid{1707604} & 8 & 41 & 0 \\ \hline
-      13 & \url{github.com/ahmedabbas52233-a11y/NexMart} & \rid{ce6b8f5} & 11 & 86 & 17 \\ \hline
-      14 & \url{github.com/albincsergo/mentat-markets} & \rid{cdec769} & 31 & 30 & 8 \\ \hline
-      15 & \url{github.com/baiwumm/vue3-admin} & \rid{9dc1161} & 10 & 0 & 0 \\ \hline
-      16 & \url{github.com/bhanu87777/StockPilot-Inventory-Management-System} & \rid{436e8ab} & 17 & 164 & 82 \\ \hline
-      17 & \url{github.com/bhavinvirani/habit-tracker-with-openclaw} & \rid{c9fff47} & 19 & 330 & 156 \\ \hline
-      18 & \url{github.com/calcom/cal.diy} & \rid{54343aa} & 100 & 488 & 134 \\ \hline
-      19 & \url{github.com/erarbazansari/strikes-community} & \rid{034efa7} & 7 & 0 & 0 \\ \hline
-      20 & \url{github.com/fletchertyler914/food-delivery} & \rid{8108d41} & 9 & 11 & 4 \\ \hline
-      21 & \url{github.com/haakonhelmenrusas/Bueboka-website} & \rid{060b8e0} & 14 & 104 & 36 \\ \hline
-      22 & \url{github.com/ibam28/erp-automation-platform} & \rid{08e2232} & 19 & 13 & 0 \\ \hline
-      23 & \url{github.com/kamenarov/krawlify-app} & \rid{99283a1} & 9 & 77 & 17 \\ \hline
-      24 & \url{github.com/mike840609/assets_tracker} & \rid{fec013a} & 20 & 109 & 18 \\ \hline
-      25 & \url{github.com/mohammed-bahumaish/prisma-editor} & \rid{fdd40d4} & 6 & 6 & 0 \\ \hline
-      26 & \url{github.com/pdovhomilja/nextcrm-app} & \rid{b46b563} & 84 & 994 & 284 \\ \hline
-      27 & \url{github.com/pphilfre/markup} & \rid{4f4000b} & 8 & 42 & 4 \\ \hline
-      28 & \url{github.com/riigait/ims} & \rid{969256b} & 25 & 439 & 142 \\ \hline
-      29 & \url{github.com/samwduncan/RowLab} & \rid{2c8ecf6} & 74 & 0 & 0 \\ \hline
-      30 & \url{github.com/sixP-NaraKa/chatty} & \rid{012eee3} & 8 & 0 & 0 \\ \hline
-       & Total & & & 4,716 & 1,221 \\ \hline
-\end{longtable}
-}
+A list of the repositories of the study set, including at which commit the analyzer was run, how many models there were in the schema, how many Prisma operations were found and how many issues the analyzer found by each rule, is available in the project repository, together with the file and line of all 1,221 issues \cite{dbinsight_studyset}. The selection protocol and the decision for each repository examined are also published there \cite{dbinsight_realworld}.
 
 The analyzer did not fail on any repository of the study set: 4716 operations of Prisma found and 1221 findings reported. Since the effectiveness of rules is evaluated in the benchmark where problems can be solved in advance, the results presented here are counts.
 
@@ -329,7 +285,7 @@ The study set also indicates the location of the end of the analyzer's range. In
 
 \section{System Implementation}
 \label{sec:implementation}
-The framework is realized as a working web application. This section presents the main screens of the developed system, captured from a scan of the e-commerce test application, starting from the first screen the user interacts with.
+The framework is realized as a working web application, whose source code is publicly available \cite{dbinsight_repo}. This section presents the main screens of the developed system, captured from a scan of the e-commerce test application, starting from the first screen the user interacts with.
 
 \subsection{Project Scan and Project Overview}
 A user must register with an email address and a password to get an account on the dashboard, and the account is verified with a one-time code sent to that email address. A project scanned by a user can only be accessed by that user, while the two test applications can be accessed by any signed-in user. The Scan button on a test application's page scans it using all six evidence layers. All other Prisma projects are scanned from a public Git address in the dialog shown in Figure \ref{fig:snapscanproject}, and only with the repository-based layers, as nothing from the project is executed or installed. The scan runs in the background, and at the completion of each layer, the layer is displayed on the dashboard with the duration it took to complete.
