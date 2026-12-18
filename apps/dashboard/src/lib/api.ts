@@ -42,6 +42,9 @@ export interface Finding {
   // Absent/null: a packages/core rule (static). "llm": Approach D, added to the scan afterward
   // via a deliberate, admin-triggered "Run AI scan" (see AiScan below) — never automatic.
   detector: "llm" | null;
+  // When this finding was produced: the scan's finish time, or for an AI finding the time its
+  // AI pass ran (ISO 8601).
+  scanned_at: string | null;
   // Triage state, keyed by (app, fingerprint) on the server so it survives re-scans: the same
   // bug keeps its status and note even though every re-scan assigns it a fresh finding_id.
   status: FindingStatus;

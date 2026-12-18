@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ActiveScanNotice, refreshActiveScan, useActiveScan } from "@/components/ActiveScan";
 import { Icon } from "@/components/ui/icons";
 import { AiScanProgressBar, ScanSteps, useAiScanProgress, useScanProgress } from "@/components/ScanSteps";
 
@@ -11,6 +12,16 @@ export function RunScan({ app, project = false }: { app: string; project?: boole
   const [message, setMessage] = useState("");
   const [scanId, setScanId] = useState<string | null>(null);
   const progress = useScanProgress(state === "running" ? scanId : null);
+  const active = useActiveScan(state === "idle" || state === "error");
+
+  // A scan of yours that ran behind the scene just finished: reload so its results show.
+  const wasRunningMine = useRef(false);
+  useEffect(() => {
+    const mine = Boolean(active?.running && active.mine);
+    if (wasRunningMine.current && !active?.running) router.refresh();
+    wasRunningMine.current = mine;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   useEffect(() => {
     if (state !== "running" || !scanId) return;
@@ -37,6 +48,7 @@ export function RunScan({ app, project = false }: { app: string; project?: boole
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : String(error));
+      void refreshActiveScan(); // a 409 means a scan started elsewhere: show it now
     }
   }
 
@@ -58,6 +70,8 @@ export function RunScan({ app, project = false }: { app: string; project?: boole
     );
   }
 
+  if (active?.running) return <ActiveScanNotice active={active} compact />;
+
   return (
     <div className="flex items-center gap-3">
       {state === "error" && <span role="alert" className="max-w-xs truncate text-xs text-red-600 dark:text-red-400" title={message}>{message}</span>}
@@ -69,10 +83,44 @@ export function RunScan({ app, project = false }: { app: string; project?: boole
   );
 }
 
-const PROVIDERS = [
-  { value: "deepseek", label: "DeepSeek" },
-  { value: "anthropic", label: "Anthropic" },
-];
+interface AiProvider {
+  name: string;
+  label: string;
+  model: string;
+  free: boolean;
+  local: boolean;
+}
+
+function providerOptionLabel(p: AiProvider): string {
+  const tag = p.local ? "local, free" : p.free ? "free" : "paid";
+  return `${p.label}: ${p.model} (${tag})`;
+}
+
+/** Only providers with a key configured (or a reachable local server) come back from the API. */
+function useAiProviders(enabled: boolean) {
+  const [providers, setProviders] = useState<AiProvider[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    fetch("/api/ai-providers")
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail ?? "could not load AI providers");
+        if (!cancelled) setProviders(body as AiProvider[]);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setProviders([]);
+          setError(e instanceof Error ? e.message : String(e));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+  return { providers, error };
+}
 
 /** Admin-only, opt-in, and never automatic: Approach D (services/analyzers/llm) costs a real API
  * call per discovered window. A click here is a deliberate decision to spend money, not a side
@@ -80,7 +128,14 @@ const PROVIDERS = [
 export function RunAiScan({ scanId }: { scanId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [provider, setProvider] = useState("deepseek");
+  const [provider, setProvider] = useState("");
+  const { providers, error: providersError } = useAiProviders(open);
+
+  useEffect(() => {
+    if (providers && providers.length > 0 && !providers.some((p) => p.name === provider)) {
+      setProvider(providers[0].name);
+    }
+  }, [providers, provider]);
   const [state, setState] = useState<"idle" | "launching" | "running" | "error" | "done">("idle");
   const [message, setMessage] = useState("");
   const [activeScanId, setActiveScanId] = useState<string | null>(null);
@@ -120,19 +175,24 @@ export function RunAiScan({ scanId }: { scanId: string }) {
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : String(error));
+      void refreshActiveScan(); // a 409 means a scan started elsewhere: show it now
     }
   }
 
+  const busy = state === "launching" || state === "running";
+  // Another scan is running (the notice next to "Run scan" shows which): wait for it.
+  const active = useActiveScan(!busy);
+  const blocked = !busy && Boolean(active?.running);
+
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink shadow-card hover:border-line-strong">
+      <button onClick={() => setOpen(true)} disabled={blocked} title={blocked ? "A scan is already running" : undefined} className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink shadow-card hover:border-line-strong disabled:opacity-60">
         <Icon name="spark" />
         Run AI scan
       </button>
     );
   }
 
-  const busy = state === "launching" || state === "running";
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 text-sm shadow-card">
@@ -147,15 +207,23 @@ export function RunAiScan({ scanId }: { scanId: string }) {
         </div>
       )}
       <div className="flex items-center gap-2">
-        <select value={provider} onChange={(e) => setProvider(e.target.value)} disabled={busy} className="rounded-md border border-line bg-canvas px-2 py-1 text-xs">
-          {PROVIDERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        <select value={provider} onChange={(e) => setProvider(e.target.value)} disabled={busy || !providers?.length} className="max-w-[16rem] rounded-md border border-line bg-canvas px-2 py-1 text-xs">
+          {providers === null && <option value="">Loading models...</option>}
+          {providers?.length === 0 && <option value="">No model available</option>}
+          {providers?.map((p) => <option key={p.name} value={p.name}>{providerOptionLabel(p)}</option>)}
         </select>
-        <button onClick={run} disabled={busy} className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90 disabled:opacity-70">
+        <button onClick={run} disabled={busy || blocked || !provider} className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:opacity-90 disabled:opacity-70">
           {busy && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
           {busy ? "Scanning..." : "Confirm and run"}
         </button>
         <button onClick={() => setOpen(false)} disabled={busy} className="text-xs text-muted hover:underline">Cancel</button>
       </div>
+      {providers?.length === 0 && (
+        <p className="max-w-xs text-xs text-muted">
+          {providersError ||
+            "No model is configured. Add a key (ANTHROPIC_API_KEY, DEEPSEEK_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY or OPENAI_API_KEY) to .env, or start Ollama locally, then restart the API."}
+        </p>
+      )}
       {state === "error" && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{message}</p>}
       {state === "done" && <p className="text-xs text-emerald-700 dark:text-emerald-400">{message}</p>}
     </div>

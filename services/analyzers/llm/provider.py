@@ -283,6 +283,69 @@ BY_NAME: dict[str, type[Provider]] = {
 PROVIDER_NAMES: tuple[str, ...] = tuple(sorted({*BY_NAME, *OPENAI_COMPATIBLE_PRESETS}))
 
 
+#: Human-readable names for the dashboard's provider picker.
+PROVIDER_LABELS: dict[str, str] = {
+    "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
+    "ollama": "Ollama (local)",
+    "groq": "Groq",
+    "gemini": "Gemini",
+    "openrouter": "OpenRouter",
+    "openai": "OpenAI",
+}
+
+
+@dataclass(frozen=True)
+class ProviderInfo:
+    """What a picker needs to show one provider, without constructing it (no network, no SDK)."""
+
+    name: str
+    label: str
+    model: str
+    #: Env var holding the key; None for a local server that needs none.
+    key_env: str | None
+    free: bool
+    local: bool
+
+    @property
+    def has_key(self) -> bool:
+        return self.key_env is None or bool(os.environ.get(self.key_env))
+
+
+def provider_catalog() -> list[ProviderInfo]:
+    """Every provider `build_provider` accepts, with the model it would use right now."""
+    infos = [
+        ProviderInfo(
+            "anthropic",
+            PROVIDER_LABELS["anthropic"],
+            os.environ.get("DBINSIGHT_LLM_SCAN_MODEL", ANTHROPIC_DEFAULT_MODEL),
+            "ANTHROPIC_API_KEY",
+            free=False,
+            local=False,
+        ),
+        ProviderInfo(
+            "deepseek",
+            PROVIDER_LABELS["deepseek"],
+            os.environ.get("DBINSIGHT_LLM_DEEPSEEK_MODEL", DEEPSEEK_DEFAULT_MODEL),
+            "DEEPSEEK_API_KEY",
+            free=False,
+            local=False,
+        ),
+    ]
+    for name, preset in OPENAI_COMPATIBLE_PRESETS.items():
+        infos.append(
+            ProviderInfo(
+                name,
+                PROVIDER_LABELS.get(name, name),
+                os.environ.get(preset.model_env, preset.default_model),
+                preset.key_env,
+                free=preset.free,
+                local=preset.key_env is None,
+            )
+        )
+    return infos
+
+
 def build_provider(name: str, model: str | None = None) -> Provider:
     if name in BY_NAME:
         return BY_NAME[name](model=model)  # type: ignore[call-arg]

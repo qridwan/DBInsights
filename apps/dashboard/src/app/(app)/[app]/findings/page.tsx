@@ -6,7 +6,7 @@ import { EmptyState, ApiProblem, NoScan } from "@/components/ui/State";
 import { Icon } from "@/components/ui/icons";
 import { api, type Finding, type FindingStatus, type Level } from "@/lib/api";
 import { diffFindings, loadScan, type ScanContext } from "@/lib/scans";
-import { LAYERS, RULES } from "@/lib/ui";
+import { dateTime, LAYERS, RULES } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -129,7 +129,15 @@ export default async function Findings({ params, searchParams }: { params: Promi
                   </div>
                   <div className="mt-2 text-sm font-medium leading-snug text-ink">{f.title}</div>
                   <div className="mt-1 truncate font-mono text-[11px] text-muted">{f.file}{f.line ? `:${f.line}` : ""}</div>
-                  <div className="mt-2 flex flex-wrap gap-1">{f.layers.map((l) => <LayerChip key={l} layer={l} size="xs" />)}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    {f.layers.map((l) => <LayerChip key={l} layer={l} size="xs" />)}
+                    {f.scanned_at && (
+                      <time dateTime={f.scanned_at} title={`${f.detector === "llm" ? "AI scan" : "Scanned"} ${new Date(f.scanned_at).toISOString()}`} className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[11px] tabular-nums text-faint">
+                        <Icon name="clock" className="h-3 w-3" />
+                        {f.detector === "llm" ? "AI scan " : "Scanned "}{dateTime(f.scanned_at)}
+                      </time>
+                    )}
+                  </div>
                 </div>
               );
               return (

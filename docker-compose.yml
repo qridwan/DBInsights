@@ -102,11 +102,23 @@ services:
       # the AI-scan feature each report a clear 503 instead of failing silently.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # Free-tier and other OpenAI-compatible providers for "Run AI scan"; each one shows in the
+      # picker only when its key is set (analyzers/llm/provider.py, GET /v1/ai-providers).
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Local Ollama on your machine (`ollama serve`), seen from inside this container. It shows
+      # in the picker only while it answers.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       DBINSIGHT_ADMIN_EMAILS: ${DBINSIGHT_ADMIN_EMAILS:-}
       # "Scan a local folder" needs to read a real folder on the machine running the dashboard,
       # but the container's own filesystem is empty of it — mounted below at the same absolute
       # path so paths picked in the browser match paths the container can actually read.
       DBINSIGHT_BROWSE_HOME: ${HOME}
+    extra_hosts:
+      # Docker Desktop provides host.docker.internal already; this makes it work on Linux too.
+      - "host.docker.internal:host-gateway"
     ports:
       - "${DASHBOARD_API_PORT:-8710}:8710"
     volumes:

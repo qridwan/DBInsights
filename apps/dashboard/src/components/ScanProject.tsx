@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ActiveScanNotice, refreshActiveScan, useActiveScan } from "@/components/ActiveScan";
 import { FolderBrowser, type Picked } from "@/components/FolderBrowser";
 import { ScanSteps, useScanProgress } from "@/components/ScanSteps";
 import { isDesktop, pickFolder } from "@/lib/desktop";
@@ -83,10 +84,15 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : String(error));
+      void refreshActiveScan(); // a 409 means a scan started elsewhere: show it now
     }
   }
 
   const busy = state === "launching" || state === "running";
+  // A scan started elsewhere (another tab, a built-in app, an AI scan, another user): show it
+  // and wait, instead of letting "Scan project" fail with "a scan is already running".
+  const active = useActiveScan(open && !busy);
+  const blocked = !busy && Boolean(active?.running);
   return (
     <dialog
       ref={dialog}
@@ -150,7 +156,13 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
           application and are not available. Nothing from the project is executed or installed.
         </div>
 
-        {state === "error" && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">{message}</p>}
+        {blocked && active && (
+          <div className="mt-4">
+            <ActiveScanNotice active={active} />
+          </div>
+        )}
+
+        {state === "error" && !blocked && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">{message}</p>}
 
         {state === "running" && progress.layers.length > 0 && (
           <div className="mt-4 rounded-lg border border-line bg-sunken p-3">
@@ -163,9 +175,9 @@ export function ScanProjectDialog({ open, onClose, canScanLocal = false }: { ope
             <span className="mr-auto text-xs text-muted">{mode === "git" ? "Cloning and analyzing. " : "Analyzing. "}A large repository can take a few minutes.</span>
           )}
           <button type="button" onClick={onClose} disabled={busy} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-sunken disabled:opacity-50">Cancel</button>
-          <button disabled={busy || !origin.trim()} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:opacity-90 disabled:opacity-60">
-            {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-            {busy ? "Scanning..." : "Scan project"}
+          <button disabled={busy || blocked || !origin.trim()} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:opacity-90 disabled:opacity-60">
+            {(busy || blocked) && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            {busy || blocked ? "Scanning..." : "Scan project"}
           </button>
         </div>
       </form>

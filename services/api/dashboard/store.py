@@ -348,6 +348,12 @@ class ScanStore:
     #: state, defaulting status to 'open' for a finding nobody has touched yet.
     _FINDING_SELECT = """
         SELECT f.*,
+               -- When this finding was produced: an AI finding when its AI pass ran (added to
+               -- the scan afterward), every other finding when the scan itself finished.
+               CASE WHEN f.detector = 'llm' AND s.ai_scan ? 'ranAt'
+                    THEN (s.ai_scan->>'ranAt')::timestamptz
+                    ELSE coalesce(s.finished_at, s.started_at)
+               END AS scanned_at,
                coalesce(fs.status, 'open') AS status,
                fs.note AS note,
                fs.updated_at AS status_updated_at,

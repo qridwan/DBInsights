@@ -90,6 +90,143 @@ def test_an_unknown_provider_is_rejected_before_anything_runs(client):
     assert client.app.state.store.added == []
 
 
+_ALL_KEYS = (
+    "ANTHROPIC_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OPENAI_API_KEY",
+)
+
+
+def test_ai_providers_lists_only_those_with_a_key_and_never_the_key(client, monkeypatch):
+    for key in _ALL_KEYS:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-secret-deepseek")
+    monkeypatch.setenv("GROQ_API_KEY", "gsk-secret-groq")
+    monkeypatch.setattr(dashboard, "_local_server_up", lambda base_url: False)
+    response = client.get("/v1/ai-providers")
+    assert response.status_code == 200
+    body = response.json()
+    assert [p["name"] for p in body] == ["deepseek", "groq"]
+    assert {p["name"]: p["free"] for p in body} == {"deepseek": False, "groq": True}
+    assert "secret" not in response.text
+
+
+def test_ai_providers_includes_local_ollama_only_while_it_answers(client, monkeypatch):
+    for key in _ALL_KEYS:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(dashboard, "_local_server_up", lambda base_url: True)
+    body = client.get("/v1/ai-providers").json()
+    assert [(p["name"], p["local"], p["free"]) for p in body] == [("ollama", True, True)]
+    monkeypatch.setattr(dashboard, "_local_server_up", lambda base_url: False)
+    assert client.get("/v1/ai-providers").json() == []
+
+
+def test_a_free_openai_compatible_provider_is_accepted_by_the_ai_scan_route(client, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    response = client.post(f"/v1/scans/{SCAN}/ai-scan", json={"provider": "groq"})
+    # Accepted as a provider name (not 422); rejected only for the missing key.
+    assert response.status_code == 503
+    assert "GROQ_API_KEY" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("owner_id", "expected_key"),
+    [("d73e85aa-437d-4430-97c1-1aa9ad3f8a0d", "d73e85aa"), (None, "shared")],
+)
+def test_ai_scan_reuses_the_clone_in_its_owners_folder(monkeypatch, tmp_path, owner_id, expected_key):
+    from api.dashboard import aiscan
+
+    seen = {}
+
+    class Resolved:
+        root = tmp_path
+        schema_path = None
+
+    def fake_resolve(**kwargs):
+        seen.update(kwargs)
+        return Resolved()
+
+    monkeypatch.setattr(aiscan.projects, "resolve", fake_resolve)
+    scan = {
+        "kind": "project",
+        "app": "someproject",
+        "owner_id": owner_id,
+        "source": {"kind": "git", "origin": "https://github.com/example/private-repo"},
+    }
+    aiscan._resolve_source(scan)
+    assert seen["owner_key"] == expected_key
+    assert seen["refresh"] is False
+
+
+def test_a_failure_before_the_ai_scan_starts_reports_the_real_cause(client, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "gsk-test")
+
+    def failing_run(*args, **kwargs):
+        raise RuntimeError("could not clone https://github.com/example/private-repo")
+
+    monkeypatch.setattr(dashboard, "run_ai_scan", failing_run)
+    monkeypatch.setattr("api.dashboard.app._ai_cache", lambda request: object())
+    started = time.monotonic()
+    response = client.post(f"/v1/scans/{SCAN}/ai-scan", json={"provider": "groq"})
+    assert response.status_code == 502
+    assert "could not clone" in response.json()["detail"]
+    assert time.monotonic() - started < 5  # not the 10-second "did not start in time" wait
+    _wait_for_background_ai_scan(client)
+
+
+def test_active_scan_is_idle_when_nothing_runs(client):
+    assert client.get("/v1/scans/active").json() == {"running": False}
+
+
+def test_active_scan_shows_the_owner_what_is_running(client, monkeypatch):
+    me = client.get("/v1/auth/me").json()["id"]
+    assert dashboard._scan_lock.acquire(blocking=False)
+    try:
+        monkeypatch.setattr(
+            dashboard,
+            "_active_job",
+            {"scan_id": SCAN, "app": "someproject", "kind": "ai", "owner_id": me},
+        )
+        assert client.get("/v1/scans/active").json() == {
+            "running": True,
+            "mine": True,
+            "scan_id": SCAN,
+            "app": "someproject",
+            "kind": "ai",
+        }
+    finally:
+        dashboard._scan_lock.release()
+
+
+def test_active_scan_hides_another_users_project(non_admin_client, monkeypatch):
+    assert dashboard._scan_lock.acquire(blocking=False)
+    try:
+        monkeypatch.setattr(
+            dashboard,
+            "_active_job",
+            {"scan_id": SCAN, "app": "private-project", "kind": "scan", "owner_id": "someone-else"},
+        )
+        response = non_admin_client.get("/v1/scans/active")
+        assert response.json() == {"running": True, "mine": False}
+        assert "private-project" not in response.text
+    finally:
+        dashboard._scan_lock.release()
+
+
+def test_the_active_job_is_cleared_when_the_background_work_ends():
+    lock = __import__("threading").Lock()
+    lock.acquire()
+    dashboard._run_in_background(lambda: None, lock, {"scan_id": SCAN, "app": "x", "kind": "scan", "owner_id": "u"})
+    deadline = time.monotonic() + 2
+    while lock.locked() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert not lock.locked()
+    assert dashboard._active_job is None
+
+
 def test_someone_elses_scan_is_a_404_not_a_403(client):
     response = client.post("/v1/scans/00000000-0000-0000-0000-000000000000/ai-scan", json={})
     assert response.status_code == 404

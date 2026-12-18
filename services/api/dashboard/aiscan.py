@@ -40,9 +40,13 @@ def _resolve_source(scan: dict[str, Any]) -> tuple[Path, str]:
     else:
         source = scan["source"] or {}
         is_git = source.get("kind") == "git"
+        # The clone lives under its owner's folder, the same key app.py's _scan_project used
+        # when it cloned it; "shared" only for scans made before accounts existed. A wrong key
+        # misses the existing clone and tries to clone again, which fails for private repos.
+        owner_id = scan.get("owner_id")
         resolved = projects.resolve(
             refresh=False,
-            owner_key="shared",
+            owner_key=str(owner_id)[:8] if owner_id else "shared",
             allow_local=True,
             path=None if is_git else source.get("origin"),
             git_url=source.get("origin") if is_git else None,

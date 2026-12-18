@@ -20,8 +20,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 
 from analyzers.finding import Finding
-from analyzers.llm.provider import BY_NAME as AI_SCAN_PROVIDERS
-from analyzers.llm.provider import build_provider
+from analyzers.llm.provider import OPENAI_COMPATIBLE_PRESETS, build_provider, provider_catalog
+from analyzers.llm.provider import PROVIDER_NAMES as AI_SCAN_PROVIDERS
 from api.explain import AnthropicLLM, DeepSeekLLM, Explainer, ExplainError, PostgresCache
 from experiments.ablation.experiment import REPO_ROOT
 
@@ -127,21 +127,53 @@ def scans(
     return store.scans(_require_app(app_name, store, user), limit, viewer=user["id"])
 
 
-def _run_in_background(target: Any, lock: threading.Lock) -> None:
+#: The job holding `_scan_lock`, so the dashboard can show "already scanning" instead of a 409.
+#: Set and cleared only while the lock is held, by _run_in_background below.
+_active_job: dict[str, Any] | None = None
+
+
+def _run_in_background(
+    target: Any, lock: threading.Lock, job: dict[str, Any] | None = None
+) -> None:
     """Runs `target()` (a closure over run_scan/run_project_scan) on its own thread and releases
     `lock` once it finishes. Any failure is already recorded on the scan row (run_scan/
     run_project_scan call store.fail() themselves) — there is no HTTP response left to attach it
-    to by the time this runs, so it is only logged, not re-raised."""
+    to by the time this runs, so it is only logged, not re-raised.
+
+    `job` ({scan_id, app, kind, owner_id}) is published as the active job until it finishes."""
+    global _active_job
+    _active_job = job
 
     def worker() -> None:
+        global _active_job
         try:
             target()
         except Exception as error:  # noqa: BLE001 - already persisted via store.fail(); just log it
             print(f"background scan failed: {type(error).__name__}: {error}")
         finally:
+            _active_job = None
             lock.release()
 
     threading.Thread(target=worker, daemon=True).start()
+
+
+@app.get("/v1/scans/active")
+def active_scan(user: CurrentUser) -> dict[str, Any]:
+    """Whether a scan (regular or AI) is running right now. Only one runs at a time, for everyone.
+    Its details are returned only to its owner; anyone else learns just that one is running, so
+    another user's private project is never revealed."""
+    job = _active_job
+    if not _scan_lock.locked():
+        return {"running": False}
+    if job is None or job.get("owner_id") != user["id"]:
+        return {"running": True, "mine": False}
+    return {
+        "running": True,
+        "mine": True,
+        "scan_id": job["scan_id"],
+        "app": job["app"],
+        "kind": job["kind"],
+    }
 
 
 @app.post("/v1/apps/{app_name}/scans", status_code=201)
@@ -155,7 +187,9 @@ def start_scan(app_name: str, store: StoreDep, user: CurrentUser) -> dict[str, A
     scan_id = str(uuid.uuid4())
     ready = threading.Event()
     _run_in_background(
-        lambda: run_scan(app_name, store, user["id"], scan_id=scan_id, ready=ready), _scan_lock
+        lambda: run_scan(app_name, store, user["id"], scan_id=scan_id, ready=ready),
+        _scan_lock,
+        {"scan_id": scan_id, "app": app_name, "kind": "scan", "owner_id": user["id"]},
     )
     if not ready.wait(timeout=10):
         raise HTTPException(500, "scan did not start in time")
@@ -194,6 +228,7 @@ def _scan_project(
     _run_in_background(
         lambda: run_project_scan(source, store, user["id"], scan_id=scan_id, ready=ready),
         _scan_lock,
+        {"scan_id": scan_id, "app": source.name, "kind": "scan", "owner_id": user["id"]},
     )
     if not ready.wait(timeout=10):
         raise HTTPException(500, "scan did not start in time")
@@ -416,6 +451,39 @@ def explanation(
         raise HTTPException(502, str(error)) from error
 
 
+def _local_server_up(base_url: str, timeout: float = 1.0) -> bool:
+    """A keyless local server (Ollama) counts as available only if it answers right now."""
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"{base_url.rstrip('/')}/models", timeout=timeout) as reply:
+            return reply.status == 200
+    except Exception:
+        return False
+
+
+@app.get("/v1/ai-providers")
+def ai_providers(user: CurrentUser) -> list[dict[str, Any]]:
+    """The providers "Run AI scan" can use right now: a key is configured, or (for a local
+    server) it is reachable. Keys themselves are never returned, only whether one is set."""
+    available = []
+    for info in provider_catalog():
+        if not info.has_key:
+            continue
+        if info.local and not _local_server_up(OPENAI_COMPATIBLE_PRESETS[info.name].base_url):
+            continue
+        available.append(
+            {
+                "name": info.name,
+                "label": info.label,
+                "model": info.model,
+                "free": info.free,
+                "local": info.local,
+            }
+        )
+    return available
+
+
 class AiScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     #: One of AI_SCAN_PROVIDERS' keys ("anthropic", "deepseek", ...); validated against that
@@ -457,15 +525,33 @@ def ai_scan(
         build_provider(body.provider)  # fails fast (no network) if the key isn't configured
     except RuntimeError as error:
         raise HTTPException(503, str(error)) from error
+    cache = _ai_cache(request)  # before taking the lock: a failure here must not leave it held
     if not _scan_lock.acquire(blocking=False):
         raise HTTPException(409, "a scan is already running")
     ready = threading.Event()
-    cache = _ai_cache(request)
+    startup_errors: list[Exception] = []
+
+    def target() -> None:
+        try:
+            run_ai_scan(scan, store, body.provider, cache, ready=ready)
+        except Exception as error:
+            if not ready.is_set():
+                # Failed before it started (e.g. the project's source could not be found or
+                # cloned): wake the request now and report the real cause, not a timeout.
+                startup_errors.append(error)
+                ready.set()
+            raise
+
     _run_in_background(
-        lambda: run_ai_scan(scan, store, body.provider, cache, ready=ready), _scan_lock
+        target,
+        _scan_lock,
+        {"scan_id": scan_id, "app": scan["app"], "kind": "ai", "owner_id": user["id"]},
     )
     if not ready.wait(timeout=10):
         raise HTTPException(500, "AI scan did not start in time")
+    if startup_errors:
+        error = startup_errors[0]
+        raise HTTPException(502, f"AI scan could not start: {error}")
     return {"scan_id": scan_id, "status": "running"}
 
 

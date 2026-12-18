@@ -69,5 +69,9 @@ export function timeAgo(iso: string, now = Date.now()): string {
   return out;
 }
 
+/** Date and time with the year, e.g. "Dec 18, 2026, 11:39 PM". */
+export const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString([], { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
 export const shortTime = (iso: string) =>
   new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
